@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lymvia · Flow Lab</title>
+<link rel="stylesheet" href="style.css?v=2c0f9a392533">
+</head><body>
+<header><div class="top"><div class="brand"><canvas width="78" height="78" id="logo"></canvas>Lymvia <span>Flow Lab</span></div>
+<nav id="pages" aria-label="Workspace"></nav>
+<div class="tools"><button id="reset">Reset</button><button id="capture" class="primary">Save run</button><button id="save">Export</button></div></div></header>
+<main>
+<section id="scenario">
+<div><span class="kicker">Vessel configuration</span><div class="segment" id="modes"></div></div>
+<div><span class="kicker">Anatomical scenario</span><div class="segment" id="sites"></div></div>
+<div><span class="kicker">Posture</span><div class="segment" id="pos"></div></div>
+<button class="compare" id="compare">Compare runs</button>
+</section>
+<div id="warning" role="alert" hidden></div>
+<div class="panel" id="flow">
+<div class="column">
+<article class="viewer">
+<div class="heading"><h1 id="viewTitle"></h1><span class="minor">Animated schematic</span></div>
+<canvas id="vessels" width="1680" height="644" aria-label="Animated cutaway showing the simulated vessel diameter, valves and flow direction"></canvas>
+<div class="transport"><button id="play" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Return to start">↺</button><span id="time"></span><input type="range" min="0" max="119.95" step=".05" value="0" id="timeline" aria-label="Simulation time"><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="6" selected>6×</option><option value="12">12×</option></select></div>
+<div id="stats" class="metrics"></div><div class="note" id="plain"></div>
+</article>
+<article class="plot"><div class="heading"><h2>Time history</h2><div class="segment small" id="traces"></div></div>
+<div id="legend"></div><canvas id="graph" width="1680" height="364" aria-label="Computed history over two minutes"></canvas>
+<div id="rangeNote" class="note"></div></article>
+<article id="mechanisms"></article>
+</div>
+<aside><div class="heading"><h2>Model inputs</h2><span class="minor">Editable</span></div><div id="human"></div><div id="settings"></div></aside>
+</div>
+<div id="contact" class="panel" hidden>
+<div class="column"><article><div class="heading"><h1>Component contact</h1><label class="toggle"><input type="checkbox" id="on">Fit device</label></div>
+<canvas id="section" width="1640" height="636" aria-label="Cross section of the lumen, internal support, tissue and external cuff"></canvas>
+<div class="metrics" id="loads"></div>
+<div class="note" id="loadNote"></div></article>
+<article id="limits"></article>
+<article id="fluidLoads"></article>
+</div>
+<aside><div class="heading"><h2>Fit &amp; loading</h2></div><div id="fit"></div></aside>
+</div>
+<div id="bench" hidden>
+<article class="padded intro"><h1>Bench data</h1><p>Enter measurements for one specimen group at a time. Blank fields keep the theoretical model active. Match the vessel, loading direction, clamp footprint, rate, hydration and test duration before comparing a load to a measured endpoint.</p>
+<div class="fields"><label>Specimen and protocol<input id="testNote" placeholder="e.g. Pig hind limb, fresh, hydrated"></label><label>Specimen type<select id="fixture"><option value="lymph">Lymphatic</option><option value="vein">Vein</option><option value="both">Overlapped pair</option></select></label></div>
+</article>
+<div class="benchgrid"><article class="padded"><h2>Axial tension</h2><p>Enter engineering strain (%) and force (mN) as pairs. If the machine reports extension in mm, choose extension and supply the original gauge length.</p>
+<div class="fields"><label>Horizontal axis<select id="axis"><option value="strain">Strain (%)</option><option value="mm">Extension (mm)</option></select></label><label>Gauge length (mm)<input type="number" id="gauge" min="0.001" step="any" disabled></label></div>
+<textarea id="tensile" aria-label="Axial tensile curve" placeholder="strain (%), force (mN)"></textarea>
+<div class="fields" id="tensileFields"></div><p>Measured rupture force takes priority. Otherwise, ultimate stress × original wall cross-sectional area gives an estimated tensile failure load. Use the area of tissue carrying force, excluding the lumen.</p>
+</article>
+<article class="padded"><h2>Compression &amp; retention</h2><p>Enter through-thickness compression (%) and nominal pressure (kPa). Use force divided by the loaded area from the same test. The curve applies in gap-controlled mode.</p><textarea id="compression" aria-label="Compression curve" placeholder="compression (%), pressure (kPa)"></textarea>
+<div class="fields" id="compFields"></div><p>Record crush injury and pullout independently. For a local pressure limit, match the local stress definition and contact geometry. The cyclic endpoint must come from testing at a matched load and motion.</p>
+</article>
+<article class="padded"><h2>Inflation curve</h2><p>Optional lymphatic calibration. Enter passive transmural pressure (mmHg) and lumen diameter (mm) measured at a fixed stretch. For best agreement, collect at λ = 1.17 and set the stiffness multiplier to 1.</p>
+<textarea id="inflation" aria-label="Pressure diameter curve" placeholder="pressure (mmHg), lumen diameter (mm)"></textarea><p>The pig lymphatic curve replaces the human reference shape within its measured range. The model flags extrapolation. Vein and overlap datasets leave the lymphatic law intact.</p>
+</article></div>
+<article class="padded"><div class="actions"><button class="primary" id="apply">Apply bench data</button><button id="load">Load saved run</button><input type="file" hidden id="file" accept=".json"><button id="clear">Clear bench data</button></div>
+<p>Paste two numeric columns separated by commas or tabs, one point per line, in ascending x order. Use Export to save a JSON file before closing. Saved runs stay in this browser. Export JSON for a portable backup.</p><div id="benchMsg" role="status"></div>
+</article></div>
+<div id="cad" hidden></div><div id="runs" hidden></div><div id="edge" hidden></div><div id="methods" hidden></div>
+<footer>Exploratory engineering model. Regional scenarios and tissue loading require bench validation. <button id="read">Equations &amp; evidence</button></footer>
+</main>
+<dialog id="modal"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>
+
+<script src="vendor/fflate.js"></script><script src="app.min.js?v=2c0f9a392533"></script></body></html>
