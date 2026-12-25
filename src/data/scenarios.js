@@ -2,7 +2,7 @@
 
 export const MODES = { lymph: "Lymphatic", vein: "Vein", end: "End-to-end", side: "End-to-side" };
 
-/** Reference vessel sizes and supine packet rates. Rates follow Kelly 2020 (arm) and Groenlund 2017 (leg). */
+/** Reference vessel sizes and supine packet rates. Rates follow Kelly 2020 (arm) and Groenlund 2017 (leg). The groin rate is a midpoint, not a measurement. */
 export const SITES = {
   Arm: { dl: 0.55, dv: 1, rate: 0.9 },
   Groin: { dl: 0.75, dv: 1.15, rate: 0.75 },
@@ -44,7 +44,7 @@ export function posturePreset(site, posture) {
 /**
  * Vessel health states named after the NECST histology classes (Mihara 2012).
  * The classes are observed. The numbers attached to them are modelling assumptions,
- * chosen so cuff pressure falls from the healthy to the lymphedema range (Unno 2010).
+ * chosen so cuff readings fall toward those of patients (Unno 2010). Healthy strength is Telinius 2010.
  * `size` multiplies the regional reference diameter.
  */
 export const HEALTH = {

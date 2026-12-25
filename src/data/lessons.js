@@ -14,7 +14,7 @@ export const LESSONS = [
     question: "When does a healthy leg vessel move the most lymph?",
     options: ["Lying down", "Sitting", "Standing still"], answer: 0,
     measure: "flow", runs: [["Lying down", leg("Lying")], ["Sitting", leg("Sitting")], ["Standing still", leg("Standing")]],
-    why: "Upright, the outlet pressure climbs far more than the filling pressure. The vessel still beats, but each beat has to push against a taller column.",
+    why: "Upright, vein pressure climbs a lot while filling pressure in the skin rises only a little. The vessel still beats, but each beat pushes against a taller column. How much of that column rests on the lymph outlet has not been measured. The model assumes 60%.",
     sources: ["franzeck", "noddeland"],
   },
   {
@@ -41,7 +41,7 @@ export const LESSONS = [
     question: "How does a scarred vessel compare with a healthy one on the cuff test, lying down?",
     options: ["About the same", "Around a third as strong", "Stronger, because the wall is stiff"], answer: 1,
     measure: "cuff", runs: [["Healthy", leg("Lying")], ["Stretched", leg("Lying", {}, "ectasis")], ["Thickened", leg("Lying", {}, "contraction")], ["Scarred", leg("Lying", {}, "sclerosis")]],
-    why: "Muscle is replaced by scar, so the vessel cannot build pressure. The order of the stages comes from biopsies. The exact strengths here are assumptions chosen to fit the measured range.",
+    why: "Muscle is replaced by scar, so the vessel cannot build pressure. The order of the stages comes from biopsies. The exact strengths here are assumptions guided by cuff readings in patients.",
     sources: ["mihara", "unno10"],
   },
   {
@@ -50,7 +50,7 @@ export const LESSONS = [
     question: "You are sitting with a healthy leg. What does a 20 mmHg stocking do to lymph flow?",
     options: ["Raises it", "Lowers it, because the vessel is squashed", "Nothing"], answer: 0,
     measure: "flow", runs: [["No stocking", leg("Sitting")], ["20 mmHg stocking", leg("Sitting", { garment: 20 })]],
-    why: "The stocking also squeezes the tissue that fills the vessel, so the push at the entrance goes up while the outlet stays put. How much of a stocking's pressure reaches the lymph is an assumption here.",
+    why: "The stocking also squeezes the tissue that fills the vessel, so the push at the entrance goes up while the outlet stays put. This is a prediction. The studies below found higher pumping pressure and less swelling with stockings, and neither measured lymph flow.",
     sources: ["sugisawa", "partsch04"],
   },
   {

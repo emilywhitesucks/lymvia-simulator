@@ -24,11 +24,14 @@ Constants come from published measurements where they exist. Where they do not, 
 
 ## How well it matches
 
-Run `npm run validate` for the current table, or open Evidence in the app. MATCHLINE The known misses are:
+Run `npm run validate` for the current table, or open Evidence in the app. In this release 7 of 13 independent checks fall inside the measured range. The known misses are:
 
+- Leg pumping pressure is 30 mmHg lying. One lab measured about 25, which fits, and another about 57, which does not.
 - Adding segments barely raises the load a vessel can hold. Rat tails show a clear rise.
 - Warming the skin raises flow by less than was measured.
 - Walking raises flow by less than cycling did in people.
+
+The daily swelling model probably makes compression look too effective. It was checked on healthy legs only.
 
 Many of the measured ranges are broad, so matching one is a low bar.
 

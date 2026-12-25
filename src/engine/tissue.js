@@ -7,7 +7,7 @@
  * Kf    microvascular filtration capacity, Rossitto 2020
  * Piso  vein pressure at which lymph drainage just balances filtration, Rossitto 2020
  * C     tissue compliance (assumed; only slow drift over many hours depends on it)
- * damp  one factor fitted to four hours of sitting (Singh 2017). It stands for the reflexes and
+ * damp  one factor fitted to eight hours of sitting (Kurosawa 2022). It stands for the reflexes and
  *       protein dilution that oppose filtration, which this model does not resolve.
  *
  * Laboratory sitting is motionless. Real days are not, and small movements empty the calf veins
@@ -21,16 +21,15 @@ import { DEFAULTS, posturePreset, sitePreset } from "../data/scenarios.js";
 export const TISSUE = {
   Leg: { kf: 4.66, piso: 22, limb: 3000 },
   Groin: { kf: 4.66, piso: 22, limb: 3000 },
-  // Forearm Kf scaled by the forearm / calf filtration ratio in Mahy 1998 (6.1 / 3.7).
-  Arm: { kf: 7.7, piso: 25, limb: 1200 },
+  Arm: { kf: 5.66, piso: 25, limb: 1200 },
 };
 export const COMPLIANCE = 0.65; // mL/100 mL per mmHg
-export const DAMP = 0.103;
+export const DAMP = 0.1;
 export const STILL = 0.2;
 const PUMPED = 0.21; // share of the blood column left while the calf pump works (Noddeland 1983)
 const PISO_FLOOR = 5; // mmHg, balance point with no lymph pumping. Assumption.
 
-/** Hours per posture follow the daily schedule used by Kim 2026. */
+/** The typical day is the schedule used by Kim 2026. The others are our own examples. */
 export const SCHEDULES = {
   typical: { label: "Typical day", hours: { Lying: 8, Sitting: 10, Standing: 4, Walking: 2 } },
   desk: { label: "Desk day", hours: { Lying: 7, Sitting: 14, Standing: 2, Walking: 1 } },
@@ -123,7 +122,7 @@ export function simulateDay(p, { hours, garment = 0, connections = 1, days = 7, 
   };
 }
 
-/** Four hours of sitting from a flat start, the experiment used to fit DAMP (Singh 2017). */
+/** Motionless sitting from a flat start. Eight hours fits DAMP (Kurosawa 2022). */
 export function sitting(p, { minutes = 240, vein, garment = 0 } = {}) {
   const pv = vein ?? boundaryPressures({ ...p, ...posturePreset(p.site, "Sitting") }).vein;
   let V = 0;

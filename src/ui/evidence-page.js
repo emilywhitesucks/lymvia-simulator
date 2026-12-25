@@ -43,10 +43,10 @@ function draw(partial) {
 ${block("Independent checks", "These measurements were not used to set the model.", "check")}
 ${block("Used to set the model", "A value was chosen so the model would match, so agreement here proves little.", "fitted")}
 <article class="padded"><h2>What this model cannot tell you</h2><ul class="plainList">
-<li>Whether a join will stay open. Published rates range widely (${cite(["fabi", "tourani"])}), and clotting and healing are not modelled.</li>
+<li>Whether a join will stay open. Published rates in patients range widely (${cite(["fabi"])}), and in dogs about half stayed open (${cite(["tourani"])}). Clotting and healing are not modelled.</li>
 <li>How a particular patient will respond. No patient data were used to tune it to a person.</li>
 <li>How strong human leg vessels really are. Muscle strength comes from the thoracic duct (${cite(["telinius"])}), a much larger vessel.</li>
-<li>How human valves behave. Their rules come from rat vessels (${cite(["davis"])}) and are scaled up by size.</li>
+<li>How human valves behave. Their rules come from rat vessels (${cite(["davis"])}) with corrections for size and for how valves behave in a chain.</li>
 <li>How strong diseased vessels are. The stages come from biopsies (${cite(["mihara"])}). The numbers attached to them are assumptions.</li></ul></article>
 <article class="padded"><h2>Sources behind the physiology</h2><div class="sourceList">${Object.values(SOURCES).map((s) => `<div><a href="${s.url}" target="_blank" rel="noopener">${s.title}</a><small>${s.who}. ${s.use}</small></div>`).join("")}</div></article>`;
 }

@@ -60,11 +60,6 @@ export function renderNav() {
   // Vessel health has no meaning for a vein on its own. Daily life always adds the join itself.
   byId("healthBox").hidden = p.mode === "vein" || p.engine === "classic";
   byId("postureBox").hidden = state.page === "day";
-  segmented("traces", traceNames(state.result), state.trace, (t) => {
-    state.trace = t;
-    renderNav();
-    paint();
-  });
   segmented("depth", { simple: "Simple", all: "All inputs" }, state.expert ? "all" : "simple", (v) => {
     state.expert = v === "all";
     renderNav();
@@ -83,6 +78,17 @@ export function showPage(page) {
   renderInputs();
   refresh();
   window.scrollTo(0, 0);
+}
+
+/** Chart tabs depend on the result, so they are drawn after each solve. */
+function renderTraceTabs() {
+  const names = traceNames(state.result);
+  if (!(state.trace in names)) state.trace = "Flow";
+  segmented("traces", names, state.trace, (t) => {
+    state.trace = t;
+    renderTraceTabs();
+    paint();
+  });
 }
 
 /** Collapse a burst of slider events into one solve per screen frame. */
@@ -136,6 +142,7 @@ export function refresh() {
   if (state.page === "flow") {
     byId("viewTitle").textContent = scenarioName(p).replace(/^./, (c) => c.toUpperCase());
     renderFlowResults();
+    renderTraceTabs();
     paint();
   }
   if (state.page === "contact") renderContact();

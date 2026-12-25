@@ -403,7 +403,7 @@ export function compareScenarios(e, t, n, a = false) {
     "<p>" +
       escapeHtml(n) +
       "</p>" +
-      barRows(i.map((e) => ({ label: e.label, value: e.values["Net flow (µL/min)"] })), { unit: "µL/min net" }) +
+      "<h3>Net flow</h3>" + barRows(i.map((e) => ({ label: e.label, value: e.values["Net flow (µL/min)"] })), { unit: "µL/min" }) +
       table(
         o,
         i.map((e) => [

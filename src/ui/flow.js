@@ -150,7 +150,6 @@ export function paint() {
     }
   }
   if (frame.chain) state.mapBox = drawContractionMap(byId("kymo"), r, state.time);
-  if (state.trace === "Profile" && !frame.chain) state.trace = "Flow";
   if (state.trace === "Profile") {
     byId("legend").innerHTML = `<span style="--swatch:${COLOR.lymph}">Pressure now, mmHg</span><span style="--swatch:#cfe5df">Range over two minutes</span>`;
     drawPressureProfile(byId("graph"), r, frame);

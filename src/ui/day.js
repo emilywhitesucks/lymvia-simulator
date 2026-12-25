@@ -65,18 +65,23 @@ function compute() {
     return;
   }
   const limb = p.site === "Arm" ? "arm" : "leg";
-  const level = own.evening < 2.6 ? "Swelling stays within what healthy workers show." : own.evening < 6 ? `The ${limb} swells more than usual by evening.` : `The ${limb} swells well beyond a normal day.`;
-  const carry = own.morning > 0.5 ? ` About ${plain(own.morning, 1)}% is still there in the morning.` : " It clears overnight.";
+  const level = own.evening < 0.3 ? "The model shows almost no daily swelling."
+    : own.evening < 1 ? `The ${limb} swells less than an average healthy workday.`
+    : own.evening < 2.6 ? "Swelling is close to an average healthy workday."
+    : own.evening < 6 ? `The ${limb} swells more than an average healthy workday.`
+    : `The ${limb} swells well beyond an average healthy workday.`;
+  const carry = own.evening < 0.3 ? "" : own.morning > 0.5 ? `About ${plain(own.morning, 1)}% is still there in the morning.` : "It clears overnight.";
+  const caution = day.garment ? "This probably makes compression look too effective. The model passes the garment's full pressure to the tissue, and it was only checked on healthy legs." : "";
   let h = 0;
   const strips = own.plan.map((b) => ({ from: h, to: (h += b.hours), label: b.posture, tone: b.posture.toLowerCase() }));
-  byId("dayOut").innerHTML = `<article><div class="summary ${own.evening < 2.6 ? "good" : own.evening < 6 ? "weak" : "back"}"><h1>${level}</h1><p>${carry.trim()}</p></div>
+  byId("dayOut").innerHTML = `<article><div class="summary ${own.evening < 2.6 ? "good" : own.evening < 6 ? "weak" : "back"}"><h1>${level}</h1>${[carry, caution].filter(Boolean).map((t) => `<p>${t}</p>`).join("")}</div>
 <div class="metrics">${metric("Peak swelling", plain(own.evening, 1), "% of limb volume") + metric("Left by morning", plain(own.morning, 1), "% of limb volume") + metric("Moved by the joins", day.connections ? plain(own.drained, 0) : "—", `mL a day, ${day.connections} join${day.connections === 1 ? "" : "s"}`, own.drained < 0 ? "warn" : "") + metric("Vein pushes back", plain(own.reverseHours, 0), "hours a day")}</div></article>
 <article class="padded"><h2>Swelling through a settled day</h2><div id="dayChart"></div></article>
 <article class="padded"><h2>What each posture does</h2>${table(
     ["Posture", "Hours", "Vein pressure (mmHg)", "Lymph vessel alone (µL/min)", "One join (µL/min)"],
     Object.entries(own.postures).map(([k, v]) => [k, day.hours[k], plain(v.vein, 0), plain(v.own, 1), `<span class="${v.lva < 0 ? "warn" : ""}">${plain(v.lva, 1)}</span>`]),
   )}<p>Vein pressure is averaged over still and moving time. The join column uses the still posture, so standing looks as bad as it can get.</p></article>
-<article class="padded"><h2>How far to trust this</h2><p>Swelling is fitted to four hours of sitting (${cite(["singh"])}) and to a normal working day (${cite(["krijnen"])}). It then predicted eight hours of sitting (${cite(["kurosawa"])}) and the effect of light stockings (${cite(["partsch04"])}) without further fitting. Damaged vessels lower the vein pressure a limb can tolerate, scaled from pump strength. That link is an assumption with no direct test.</p>
+<article class="padded"><h2>How far to trust this</h2><p>Swelling is fitted to eight hours of sitting (${cite(["kurosawa"])}) and to the average working day of healthy men (${cite(["krijnen"])}), where legs grew 1.6 to 1.8%. Healthy people vary a lot around that average. Without further fitting it lands near four hours of sitting (${cite(["singh"])}) and agrees that 11 to 21 mmHg stockings prevent swelling (${cite(["partsch04"])}). It probably overstates what stockings do, most of all light ones and in damaged limbs, which it was never checked against. Damaged vessels lower the vein pressure a limb can tolerate, scaled from pump strength. That link is an assumption with no direct test.</p>
 <p>One join moves millilitres a day against a limb of about ${plain(own.limb / 1000, 1)} litres. The model counts that volume only. It leaves out protein, inflammation, tissue hardening and clotting, and it does not predict whether a join stays open. The lasting swelling of lymphedema is much larger than this daily change.</p></article>`;
   const points = (d) => d.trace.map((t) => [t.hour, t.V]);
   lineChart("dayChart", {

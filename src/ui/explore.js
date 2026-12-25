@@ -132,7 +132,7 @@ ${numbersTable(["Input", "Spread (SD / mean)", "Where it comes from"], Object.ke
     await pause();
     const test = cuffTest(p);
     if (stale(id)()) return;
-    const typical = p.site === "Arm" ? ["39 ± 14 mmHg in healthy arms", ["modi"]] : ["25 ± 17 lying and 29 ± 16 mmHg sitting in healthy legs, and 13 ± 15 in swollen legs", ["unno10"]];
+    const typical = p.site === "Arm" ? ["39 ± 14 and 59 ± 12 mmHg in healthy arms, from two methods", ["modi", "kelly"]] : ["25 ± 17 lying and 29 ± 16 mmHg sitting in healthy legs, 13 ± 15 in swollen legs, and about 57 ± 9 in healthy legs with another method", ["unno10", "groenlund"]];
     byId("toolOut").innerHTML = `<p class="big">${test.stalled ? "No lymph gets past even with the cuff empty, so the reading is <b>0 mmHg</b>." : `Lymph still gets past at <b>${test.pressure} mmHg</b>. That is the pumping pressure.`}</p><div id="cuffChart"></div>
 <p>Published readings are ${typical[0]} (${cite(typical[1])}). The cuff covers the outlet half of the vessel and lymph counts as passing while at least a tenth of the open flow continues. That cut-off is an assumption.</p>`;
     lineChart("cuffChart", {
