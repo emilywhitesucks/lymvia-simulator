@@ -14,8 +14,8 @@ export const LESSONS = [
     question: "When does a healthy leg vessel move the most lymph?",
     options: ["Lying down", "Sitting", "Standing still"], answer: 0,
     measure: "flow", runs: [["Lying down", leg("Lying")], ["Sitting", leg("Sitting")], ["Standing still", leg("Standing")]],
-    why: "Upright, vein pressure climbs a lot while filling pressure in the skin rises only a little. The vessel still beats, but each beat pushes against a taller column. How much of that column rests on the lymph outlet has not been measured. The model assumes 60%.",
-    sources: ["franzeck", "noddeland"],
+    why: "Upright, vein pressure climbs a lot while filling pressure in the skin rises only a little. The vessel still beats, but each beat pushes against a taller column. How much of that column rests on the lymph outlet has not been measured. The model uses 40%, because direct sampling found that posture changes leg flow only a little.",
+    sources: ["franzeck", "olszewski02"],
   },
   {
     id: "rhythm", title: "The vessel fights back", minutes: 1,
@@ -39,7 +39,7 @@ export const LESSONS = [
     id: "damage", title: "Damaged vessels", minutes: 2,
     intro: "In lymphedema, vessels stretch, then thicken, then scar. Doctors can test the pump by inflating a cuff and finding the highest pressure lymph still gets past.",
     question: "How does a scarred vessel compare with a healthy one on the cuff test, lying down?",
-    options: ["About the same", "Around a third as strong", "Stronger, because the wall is stiff"], answer: 1,
+    options: ["About the same", "Around a fifth as strong", "Stronger, because the wall is stiff"], answer: 1,
     measure: "cuff", runs: [["Healthy", leg("Lying")], ["Stretched", leg("Lying", {}, "ectasis")], ["Thickened", leg("Lying", {}, "contraction")], ["Scarred", leg("Lying", {}, "sclerosis")]],
     why: "Muscle is replaced by scar, so the vessel cannot build pressure. The order of the stages comes from biopsies. The exact strengths here are assumptions guided by cuff readings in patients.",
     sources: ["mihara", "unno10"],
@@ -65,11 +65,11 @@ export const LESSONS = [
   {
     id: "warmth", title: "Warm skin", minutes: 1,
     intro: "Warming the skin to about 40 °C makes the vessel contract roughly 2.4 times as often.",
-    question: "Does lymph flow also rise 2.4 times in the model?",
-    options: ["Yes, flow follows the rhythm", "It rises, but by less", "It falls"], answer: 1,
+    question: "What happens to lymph flow?",
+    options: ["It falls, because fast beats fill poorly", "It hardly changes", "It more than doubles"], answer: 2,
     measure: "flow", runs: [["Normal skin", leg("Lying")], ["Warm skin", leg("Lying", { warmth: 2.35 })]],
-    why: "Faster beats leave less time to refill, so each one moves less. Real warm baths more than doubled flow, because warm skin also makes more lymph. The model leaves that part out and falls short.",
-    sources: ["groenlund", "olszewski77"],
+    why: "Two things change at once. The vessel beats faster, and warm tissue leaks more fluid, so there is more lymph to move. Warm foot baths raised flow by 117% in one study. The model gives a little more than that.",
+    sources: ["olszewski77", "hyman"],
   },
 ];
 

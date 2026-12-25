@@ -1,5 +1,5 @@
 /** Side panel controls for the Simulate and Contact pages. */
-import { DEFAULTS, sitePreset } from "../data/scenarios.js";
+import { DEFAULTS, POSTURES, sitePreset } from "../data/scenarios.js";
 import { HELP, INPUTS } from "../data/fields.js";
 import { deviceContact } from "../engine/contact.js";
 import { clamp } from "../engine/math.js";
@@ -31,7 +31,7 @@ function simpleInputs(p) {
   const lymph = p.mode !== "vein", joined = lymph && p.mode !== "lymph";
   return (
     group("Body", ["height", "motion", p.engine !== "classic" && "garment"], { open: true }) +
-    group("Vessel", lymph ? [p.engine === "classic" ? "amp" : "strength", p.engine !== "classic" && "warmth", "pin", "leak"] : ["dv", "pout"], { open: true }) +
+    group("Vessel", lymph ? [p.engine === "classic" ? "amp" : "strength", p.engine !== "classic" && "age", p.engine !== "classic" && "warmth", "pin", "leak"] : ["dv", "pout"], { open: true }) +
     (joined ? group("Join", ["pout", !p.device && "opening", "terminal"], { open: true }) : "")
   );
 }
@@ -42,8 +42,8 @@ function allInputs(p) {
     group("Posture and outside pressure", ["height", "local", chain && "garment", "motion", "motionRate", "breath"], {
       open: true, note: "Choosing a posture resets height, contact pressure and muscle squeeze.",
     }) +
-    group("Pumping", lymph ? [chain ? "strength" : "amp", "rate", ...(chain ? ["warmth", "rateGain", "shearGain", "twitch", "conduct"] : [])] : [], { open: true }) +
-    group("Valves and join", [lymph && "leak", joined && "terminal", joined && !p.device && "opening", "throatLength"]) +
+    group("Pumping", lymph ? [chain ? "strength" : "amp", "rate", ...(chain ? ["age", "warmth", "rateGain", "shearGain", "twitch", "conduct"] : [])] : [], { open: true }) +
+    group("Valves and join", [lymph && "leak", lymph && chain && "valveBias", joined && "terminal", joined && !p.device && "opening", "throatLength"]) +
     group("Pressures", [lymph && "pin", vein && "pout", !vein && "lymphOut", vein && p.mode !== "end" && "venousDrop", "tissue", lymph && !vein && "column", lymph && chain && "supplyColumn", vein && chain && "veinColumn"], {
       note: "Set at heart level. Gravity is added from the height above.",
     }) +
@@ -90,6 +90,8 @@ export function renderInputs() {
     if (byId(key))
       byId(key).onchange = () => {
         p[key] = byId(key).value;
+        // The original solver was built around a 60% column in every posture.
+        if (key === "engine") p.column = p.engine === "classic" ? 0.6 : POSTURES[p.site][p.posture].column;
         renderNav();
         renderInputs();
         requestRefresh();

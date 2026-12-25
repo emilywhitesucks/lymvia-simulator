@@ -40,6 +40,8 @@ export function validateSettings(e) {
   if (!Object.hasOwn(e, "engine")) {
     e = { ...Object.fromEntries(V2_INPUTS.map((k) => [k, DEFAULTS[k]])), ...V1_FALLBACK, ...e };
   }
+  // Files from the first version 2 build lack these two.
+  e = { age: DEFAULTS.age, valveBias: DEFAULTS.valveBias, ...e };
   const t = structuredClone(DEFAULTS);
   for (const n of Object.keys(DEFAULTS)) {
     if (!Object.hasOwn(e, n) && ["fluidLimit", "transverse"].includes(n)) {

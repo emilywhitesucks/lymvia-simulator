@@ -2,7 +2,7 @@
 import { SPREAD } from "../data/evidence.js";
 import { INPUTS } from "../data/fields.js";
 import { HEALTH, healthPreset } from "../data/scenarios.js";
-import { cuffTest, pause, pumpCurve, sensitivity, uncertainty } from "../engine/experiments.js";
+import { cuffTest, LABS, pause, pumpCurve, sensitivity, uncertainty } from "../engine/experiments.js";
 import { simulateChain } from "../engine/lymphatic.js";
 import { COLOR, lineChart, numbersTable } from "./charts.js";
 import { byId, escapeHtml, plain, optionList } from "./dom.js";
@@ -17,7 +17,7 @@ export const TOOLS = {
   curve: { name: "Pump curve", ask: "How much load can this vessel pump against?" },
   cuff: { name: "Cuff test", ask: "What would a clinic measure?" },
 };
-const SWEEPS = ["height", "garment", "strength", "warmth", "pin", "leak", "dl", "motion", "rate", "outletR", "count", "lymphOut", "pout", "terminal", "opening", "dv", "stiff", "supplyColumn"];
+const SWEEPS = ["height", "garment", "strength", "age", "warmth", "pin", "leak", "dl", "motion", "rate", "outletR", "count", "lymphOut", "pout", "terminal", "opening", "dv", "stiff", "supplyColumn"];
 
 /** Inputs that can change this result. */
 function active(p) {
@@ -130,14 +130,14 @@ ${numbersTable(["Input", "Spread (SD / mean)", "Where it comes from"], Object.ke
   async cuff(p, id) {
     progress("Inflating the cuff")(0.2);
     await pause();
-    const test = cuffTest(p);
+    const test = cuffTest(p, LABS.aarhus, { trace: true });
     if (stale(id)()) return;
-    const typical = p.site === "Arm" ? ["39 ± 14 and 59 ± 12 mmHg in healthy arms, from two methods", ["modi", "kelly"]] : ["25 ± 17 lying and 29 ± 16 mmHg sitting in healthy legs, 13 ± 15 in swollen legs, and about 57 ± 9 in healthy legs with another method", ["unno10", "groenlund"]];
+    const typical = p.site === "Arm" ? ["39 ± 14 and 59 ± 12 mmHg in healthy arms, from two methods", ["modi", "kelly"]] : ["about 57 ± 9 mmHg in healthy young legs read this way, and 25 ± 17 in older legs where dye had to fill the vessel first", ["groenlund", "unno10"]];
     byId("toolOut").innerHTML = `<p class="big">${test.stalled ? "No lymph gets past even with the cuff empty, so the reading is <b>0 mmHg</b>." : `Lymph still gets past at <b>${test.pressure} mmHg</b>. That is the pumping pressure.`}</p><div id="cuffChart"></div>
-<p>Published readings are ${typical[0]} (${cite(typical[1])}). The cuff covers the outlet half of the vessel and lymph counts as passing while at least a tenth of the open flow continues. That cut-off is an assumption.</p>`;
+<p>Published readings are ${typical[0]} (${cite(typical[1])}). The cuff starts at 70 mmHg and drops 5 mmHg every 5 minutes. The reading is the pressure at which the first packet of lymph crosses (${cite(["telinius14"])}). A packet is one contraction's worth, ${plain(test.needed ?? 0, 1)} µL here. The test uses 24 segments, about the distance from foot to calf, because pumping pressure builds along the vessel.</p>`;
     lineChart("cuffChart", {
-      label: "Flow against cuff pressure", series: [{ name: "Flow past the cuff", color: COLOR.lymph, points: test.points.filter((q) => q[1] != null) }],
-      x: { label: "Cuff pressure (mmHg)", unit: "mmHg" }, y: { label: "Flow, µL/min", unit: "µL/min" }, marks: test.stalled ? [] : [{ x: test.pressure, label: "Pumping pressure" }],
+      label: "Lymph crossing at each cuff pressure", series: [{ name: "Lymph past the cuff", color: COLOR.lymph, points: test.points.filter((q) => q[1] != null) }],
+      x: { label: "Cuff pressure (mmHg)", unit: "mmHg" }, y: { label: "Lymph crossing in each 5-minute step, µL", unit: "µL" }, marks: test.stalled ? [] : [{ x: test.pressure, label: "Pumping pressure" }],
     });
   },
 };

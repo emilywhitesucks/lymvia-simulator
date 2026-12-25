@@ -7,7 +7,7 @@ import { dayPlan, SCHEDULES, simulateDay } from "../src/engine/tissue.js";
 import { person, TARGETS, validate } from "../src/engine/validation.js";
 
 /** Rows the model is known to miss. A new miss, or a fixed one, should be noticed. */
-const KNOWN_MISSES = ["cuffLyingNir", "chain", "warm", "exercise"];
+const KNOWN_MISSES = ["restFlow"];
 
 test("the model keeps matching the measurements it matched before", async () => {
   const rows = await validate();

@@ -14,13 +14,13 @@ const measure = {
   cuff: (p) => cuffTest(p).pressure,
 };
 const holds = {
-  gravity: ([lie, sit, stand]) => lie > sit && sit > stand && stand > 0,
+  gravity: ([lie, sit, stand]) => lie > sit && lie > stand && Math.min(sit, stand) > 0,
   rhythm: ([lie, stand]) => stand / lie > 1.7 && stand / lie < 3,
   walking: ([lie, stand, walk]) => lie > 0 && stand < 0 && walk > 0,
-  damage: ([healthy, , , scarred]) => scarred / healthy > 0.2 && scarred / healthy < 0.5,
+  damage: ([healthy, , , scarred]) => scarred / healthy > 0.1 && scarred / healthy < 0.35,
   stocking: ([bare, worn]) => worn > bare * 1.2,
   armleg: ([arm, leg]) => arm > 1 && leg < 0,
-  warmth: ([cool, warm]) => warm > cool * 1.1 && warm < cool * 2,
+  warmth: ([cool, warm]) => warm > cool * 2 && warm < cool * 3,
 };
 for (const lesson of LESSONS)
   test(`lesson: ${lesson.title}`, () => {

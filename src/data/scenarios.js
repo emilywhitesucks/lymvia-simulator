@@ -13,9 +13,12 @@ export const SITES = {
  * height: cm below the heart. local: extra contact pressure, mmHg. motion: muscle squeeze, mmHg.
  * veinColumn: share of the blood column left standing in the vein. The calf pump drops
  * saphenous pressure to about 21 mmHg in slow walking (Noddeland 1983), hence 0.21 for the leg.
+ * column: the same share for the lymph vessel. 0.4 keeps leg flow from changing much with posture, as
+ * found by direct sampling (Olszewski 2002). In leg walking it is 0.24, fitted to the 83% rise in lymph
+ * flow with cycling (Olszewski 1977). That is close to the share measured in the vein beside it.
  */
-const quiet = { motionRate: 9, veinColumn: 1 };
-const walking = { motionRate: 50, veinColumn: 1 };
+const quiet = { motionRate: 9, veinColumn: 1, column: 0.4 };
+const walking = { motionRate: 50, veinColumn: 1, column: 0.4 };
 export const POSTURES = {
   Arm: {
     Lying: { height: 0, local: 0, motion: 2, ...quiet },
@@ -33,7 +36,7 @@ export const POSTURES = {
     Lying: { height: 0, local: 0, motion: 3.5, ...quiet },
     Sitting: { height: 55, local: 2, motion: 1.5, ...quiet },
     Standing: { height: 96, local: 1, motion: 4, ...quiet },
-    Walking: { height: 96, local: 1, motion: 12, ...walking, veinColumn: 0.21 },
+    Walking: { height: 96, local: 1, motion: 12, ...walking, veinColumn: 0.21, column: 0.24 },
   },
 };
 
@@ -80,8 +83,8 @@ export const DEFAULTS = {
   mode: "lymph",
   ...sitePreset("Leg", "Lying", "healthy"),
   pout: 5, venousDrop: 1.2, lymphOut: 7.5, tissue: 1,
-  column: 0.6, supplyColumn: 0.14, garment: 0,
-  count: 6, twitch: 6, conduct: 1.5, rateGain: 3.3, shearGain: 0.5, warmth: 1,
+  supplyColumn: 0.14, garment: 0, age: 30, valveBias: 1,
+  count: 6, twitch: 6, conduct: 0.58, rateGain: 3.3, shearGain: 0.5, warmth: 1,
   transfer: 0, projected: 1, amp: 4, breath: 1, terminal: 100,
   stretch: 1.17, lymphMu: 1.4, veinMu: 3.5, length: 9, opening: 82, throatLength: 1.2,
   feed: 5, runoff: 0.65, v50: 3, vwidth: 3,
@@ -95,10 +98,10 @@ export const DEFAULTS = {
 /** Inputs added in version 2. Files without them were made with the classic engine. */
 export const V2_INPUTS = [
   "engine", "health", "strength", "supplyColumn", "garment", "count", "twitch", "conduct",
-  "rateGain", "shearGain", "warmth", "outletR", "veinColumn",
+  "rateGain", "shearGain", "warmth", "outletR", "veinColumn", "age", "valveBias",
 ];
 
 /** Values given to version 2 inputs when a version 1 file is opened. The classic engine ignores them. */
 export const V1_FALLBACK = {
-  engine: "classic", health: "healthy", garment: 0, outletR: 0.6, veinColumn: 1, warmth: 1,
+  engine: "classic", health: "healthy", garment: 0, outletR: 0.6, veinColumn: 1, warmth: 1, age: 30, valveBias: 1,
 };

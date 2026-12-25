@@ -24,12 +24,19 @@ Constants come from published measurements where they exist. Where they do not, 
 
 ## How well it matches
 
-Run `npm run validate` for the current table, or open Evidence in the app. In this release 7 of 13 independent checks fall inside the measured range. The known misses are:
+Run `npm run validate` for the current table, or open Evidence in the app. Rows carry one of three labels:
 
-- Leg pumping pressure is 30 mmHg lying. One lab measured about 25, which fits, and another about 57, which does not.
-- Adding segments barely raises the load a vessel can hold. Rat tails show a clear rise.
-- Warming the skin raises flow by less than was measured.
-- Walking raises flow by less than cycling did in people.
+- **Untouched checks**, never used to set or change the model: 6 of 9 fall inside the measured range. This is the fairest test.
+- **Matched after improvement**: 8 of 8. Earlier versions missed or nearly missed five of these. The added physics and lab procedures come from other papers, but we watched the results while working.
+- **Fitted on purpose**: these show the model was set correctly and are not counted.
+
+Untouched checks that do not match:
+
+- Resting flow in one leg vessel is 7.3 µL/min. Direct sampling found about 4.2.
+- Pumping pressure in healthy 57-year-olds reads 40 mmHg. One lab measured 55 ± 9 and found almost no fall with age.
+- Standing should raise the cuff reading by about 9 mmHg. The model shows no rise in 10 mmHg steps.
+
+Changing one main input by 10 to 40% moves at most one of the matched rows out of range.
 
 The daily swelling model probably makes compression look too effective. It was checked on healthy legs only.
 

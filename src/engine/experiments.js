@@ -1,35 +1,61 @@
 /** Virtual versions of published human experiments, plus parameter studies. */
+import { SITES } from "../data/scenarios.js";
 import { simulateChain } from "./lymphatic.js";
 
 /**
- * Cuff test (Modi 2007, Unno 2010): inflate a cuff over the downstream half of the
- * vessel, deflate in 10 mmHg steps, and record the highest cuff pressure that lymph
- * still passes. Each step is an independent run lasting `hold` seconds per step.
+ * How four labs ran the cuff test. Each cuff starts above pumping pressure and is let down in steps.
+ *   packet  read when the first packet of lymph crosses an emptied stretch of vessel
+ *   fill    read when dye has filled the vessel under the whole cuff
  */
-export function cuffTest(p, { hold = 300, step = 5, max = 120 } = {}) {
-  const setup = { ...p, mode: "lymph", device: false };
-  const from = Math.max(1, Math.ceil(setup.count / 2));
-  const flowAt = (pressure) => {
-    const r = simulateChain(setup, {
-      settle: hold, average: hold, seconds: 1, frames: false,
-      cuff: { from, pressure: () => pressure },
-    });
-    return r.fail || r.invalid ? null : r.mean;
-  };
-  const open = flowAt(0);
-  // Count the cuff as crossed while at least a tenth of uncuffed transport continues.
-  // The cut-off is an assumption: imaging papers judge the arrival of dye by eye.
-  const threshold = Math.max(0.15, 0.1 * Math.max(0, open ?? 0));
-  const points = [[0, open]];
-  let best = open > threshold ? 0 : null;
-  for (let c = step; c <= max; c += step) {
-    const flow = flowAt(c);
-    points.push([c, flow]);
-    if (flow > threshold) best = c;
-    else if (best == null || c > best + 3 * step) break;
-  }
-  // No forward transport even without a cuff reads as a pressure of zero.
-  return { pressure: best ?? 0, stalled: best == null, open, points };
+export const LABS = {
+  aarhus: { label: "First packet", start: 70, step: 5, hold: 300, rest: 600, rule: "packet" }, // Telinius 2014, Kelly 2020
+  holm: { label: "First packet, 10 mmHg steps", start: 80, step: 10, hold: 300, rest: 600, rule: "packet" }, // Holm-Weber 2022
+  unno: { label: "Dye fills the cuffed vessel", start: 60, step: 10, hold: 300, rest: 600, rule: "fill" }, // Unno 2010
+  modi: { label: "Tracer fills the cuffed vessel", start: 60, step: 10, hold: 900, rest: 1800, rule: "fill" }, // Modi 2007
+};
+/**
+ * Pumping pressure builds along the vessel, so the test uses the real stretch from foot to calf: about
+ * 22 cm, or 24 segments of 9 mm. Any length from 14 to 28 gives the same matches on the Evidence page.
+ */
+const CUFF_CHAIN = 24, UNDER_CUFF = 3;
+const PACKET = 0.75; // share of a healthy segment pushed out by one contraction, lying down
+
+/** Cuff test, run the way a given lab ran it. `trace` carries on down to zero to draw the whole curve. */
+export function cuffTest(p, lab = LABS.aarhus, { trace = false } = {}) {
+  const setup = { ...p, mode: "lymph", device: false, count: Math.max(CUFF_CHAIN, p.count) };
+  const { start, step, hold, rest } = lab;
+  const open = simulateChain(setup, { settle: 600, average: 600, seconds: 1, frames: false });
+  if (open.fail || open.invalid) return { pressure: null, stalled: false, open: null, points: [] };
+  const lumen = (Math.PI / 4) * p.length * p.dl ** 2; // µL in one segment
+  // A camera needs the same amount of dye whatever the vessel, so a packet is what a healthy segment ejects.
+  const healthy = (Math.PI / 4) * p.length * (SITES[p.site]?.dl ?? p.dl) ** 2;
+  const needed = lab.rule === "packet" ? healthy * PACKET : lumen * UNDER_CUFF;
+  const from = setup.count - UNDER_CUFF, steps = Math.floor(start / step);
+  const level = (t) => start - step * Math.min(steps, Math.max(0, Math.floor((t - rest) / hold)));
+  let current = start, into = 0, past = 0, last = rest, pressure = null;
+  const points = [];
+  const finish = () => points.unshift([current, Math.max(0, Math.min(into, past))]);
+  const r = simulateChain(setup, {
+    settle: rest + hold * (steps + 1), average: 1, seconds: 1, frames: false, cuff: { from, pressure: level },
+    onStep: (t, q) => {
+      if (t < rest) return true;
+      // Each step is judged on its own, or a slow seep would add up to a false packet.
+      if (level(t) !== current) {
+        finish();
+        current = level(t);
+        into = past = 0;
+      }
+      into += q[from] * (t - last);
+      past += q[setup.count] * (t - last);
+      last = t;
+      if (pressure == null && Math.min(into, past) >= needed) pressure = current;
+      return trace || pressure == null;
+    },
+  });
+  if (r.fail) return { pressure: null, stalled: false, open: open.mean, points };
+  finish();
+  // Nothing crossing even with an empty cuff reads as zero.
+  return { pressure: pressure ?? 0, stalled: pressure == null, open: open.mean, needed, points };
 }
 
 /** Net flow against rising outlet pressure: the pump function curve. */
@@ -52,10 +78,32 @@ export function pumpCurve(p, { points = 13, span = 60 } = {}) {
   return { rows, stall };
 }
 
-/** End pressure with the outlet tied off (Olszewski 1981, Stranden 1982). */
+/** End pressure with the outlet tied off (Olszewski 1980, Stranden 1982). */
 export function occludedPressure(p) {
   const r = simulateChain({ ...p, mode: "lymph", device: false, outletR: 1e6 }, { settle: 900, average: 600, seconds: 1, frames: false });
   return r.fail ? null : r.pump.topPressure;
+}
+
+/**
+ * The rat tail chain of Razavi 2017, built from that paper: segment size, 6 mmHg inlet, muscle tension of
+ * 0.06 mN/mm and valves that shut without a backward push. Rhythm is ours; they found it did not matter.
+ * Returns the highest outlet pressure the chain can still pump against.
+ */
+export function ratTail(base, count) {
+  const dl = 0.22, scale = (base.dl / dl) ** 3;
+  const p = {
+    ...base, mode: "lymph", device: false, dl, length: 3.33, count, pin: 6, valveBias: 0, age: 30,
+    strength: (7.5006 * 0.06) / (dl / 2), twitch: 3, rate: 6, motion: 0, breath: 0, tissue: 0,
+    feed: base.feed * scale, outletR: 0.6 * scale,
+  };
+  let low = 0, high = 60;
+  for (let i = 0; i < 8; i++) {
+    const middle = (low + high) / 2;
+    const r = simulateChain({ ...p, lymphOut: middle }, { settle: 600, average: 300, seconds: 1, frames: false });
+    if (!r.fail && r.mean > 0.002) low = middle;
+    else high = middle;
+  }
+  return low;
 }
 
 const quick = { seconds: 1, frames: false };

@@ -21,7 +21,7 @@ const CMH2O = 0.7356; // mmHg per cmH2O
 export const VALVE = {
   open: 0.35, // mmHg·s/µL. Bertram's rat value scaled by diameter cubed
   leakFloor: 0.0008, // closed / open conductance, Bertram 2018 (8e6 / 1e10)
-  attenuation: 0.221, // closing-threshold factor used by Bertram 2018
+  attenuation: 0.221, // closing-threshold factor used by Bertram 2018. `valveBias` scales it
 };
 
 const X_COUNT = 1400; // table resolution of the passive curve
@@ -36,6 +36,15 @@ export function activeShape(x) {
 function activeSlope(x) {
   const s = (x - 0.4) / 0.45;
   return s <= 0 || s >= 1 ? 0 : (6 * s * (1 - s)) / 0.45;
+}
+
+const BUCKLE = 0.27; // normalised diameter at which the relaxed wall carries no load
+/**
+ * Extra resistance of a squashed vessel. Below its unloaded size the wall buckles instead of shrinking,
+ * so the lumen is an ellipse of fixed perimeter. For equal area that multiplies resistance by (BUCKLE / x)².
+ */
+export function flattening(x) {
+  return x >= BUCKLE ? 1 : (BUCKLE / x) ** 2;
 }
 
 /** Smooth twitch: rises, holds briefly and relaxes within `duration` seconds. */
@@ -57,20 +66,33 @@ export function shearInhibition(shear, gain) {
 }
 
 /** Adverse pressure (mmHg) needed to close or open a valve at a given distension. */
-export function valveThresholds(ptm) {
+export function valveThresholds(ptm, bias = 1) {
   const s = 1 - Math.exp(-Math.max(0, ptm) / 10);
   return {
-    close: VALVE.attenuation * CMH2O * (0.1 + 2.1 * s),
-    open: VALVE.attenuation * CMH2O * (0.1 + 0.5 * s),
+    close: bias * VALVE.attenuation * CMH2O * (0.1 + 2.1 * s),
+    open: bias * VALVE.attenuation * CMH2O * (0.1 + 0.5 * s),
   };
 }
+
+/**
+ * Share of young-adult muscle strength left at a given age. Leg cuff readings in 465 people fell in a
+ * straight line from 26.9 mmHg at 35 to 19.5 at 74 (Saito 2015). No loss is assumed before 35.
+ */
+export function ageFactor(age = 30) {
+  return Math.max(0.3, 1 - 0.0073 * Math.max(0, age - 35));
+}
+
+/** Warm tissue leaks more fluid: +40% filtration (Hyman 1968) at the warmth that beats 2.35 times as fast. */
+const heatedSupply = (p) => 1 + (0.4 * ((p.warmth ?? 1) - 1)) / 1.35;
 
 /** Baseline pressures at the limb, including the hydrostatic column. */
 export function boundaryPressures(p) {
   const column = LYMPH_HEAD * p.height;
+  // Filling pressure above tissue pressure is taken to grow in step with filtration. Assumption.
+  const extra = Math.max(0, p.pin - p.tissue) * (heatedSupply(p) - 1);
   return {
     // A garment squeezes the tissue that fills the lymphatics, so it raises supply too.
-    lymph: p.pin + column * p.supplyColumn + p.garment,
+    lymph: p.pin + extra + column * p.supplyColumn + p.garment,
     downstream: p.lymphOut + column * p.column,
     vein: p.pout + BLOOD_HEAD * p.height * p.veinColumn,
   };
@@ -113,6 +135,7 @@ export function simulateChain(p, options = {}) {
     settle = 900,
     average = 1200,
     cuff = null,
+    onStep = null, // called after every solved step with (seconds, flows through each valve in µL/s)
     frames: keep = true,
   } = options;
   const contact = deviceContact(p);
@@ -199,6 +222,7 @@ export function simulateChain(p, options = {}) {
   const first = Math.round(settle / dt);
   const showFrom = total - Math.round(seconds / dt);
   const delay = segment / (10 * p.conduct); // s between neighbouring lymphangions
+  const muscle = p.strength * ageFactor(p.age);
   const twitchTime = p.twitch;
   const refractory = twitchTime * 1.15;
   const reverse = joined ? p.terminal / 100 : 0;
@@ -248,7 +272,7 @@ export function simulateChain(p, options = {}) {
       const inhibit = shearInhibition(shear[i], p.shearGain);
       const rate = p.rate * p.warmth * rateResponse(meanPtm[i], p.rateGain) * (1 - inhibit);
       phase[i] += (dt * rate) / 60;
-      strength[i] = p.strength * (1 - inhibit);
+      strength[i] = muscle * (1 - inhibit);
       const ready = now - start[i] >= refractory;
       if (ready && (phase[i] >= 1 || due[i] <= now)) {
         start[i] = now;
@@ -285,7 +309,7 @@ export function simulateChain(p, options = {}) {
     const throat = poiseuille(hasLymph ? p.lymphMu : p.veinMu, p.throatLength, bore);
     let prevHalf = 0;
     for (let i = 0; i <= n && hasLymph; i++) {
-      const half = i < n ? poiseuille(p.lymphMu, segment / 2, diam[i]) : 0;
+      const half = i < n ? poiseuille(p.lymphMu, segment / 2, diam[i]) * flattening(diam[i] / dref) : 0;
       let r = prevHalf + half;
       if (i === 0) r += p.feed + VALVE.open;
       else if (i < n) r += VALVE.open;
@@ -312,7 +336,7 @@ export function simulateChain(p, options = {}) {
         }
         const upTM = upP - (i === 0 ? tissue : ext[i - 1]);
         const downTM = downP - (i < n ? ext[i] : tissue);
-        const gate = valveThresholds(shut[i] ? upTM : downTM);
+        const gate = valveThresholds(shut[i] ? upTM : downTM, p.valveBias);
         if (shut[i] && dp > -gate.open) shut[i] = 0;
         else if (!shut[i] && dp < -gate.close) shut[i] = 1;
         else continue;
@@ -394,6 +418,7 @@ export function simulateChain(p, options = {}) {
       const tau = ((32 * p.lymphMu * 1e-3 * Math.abs(0.5 * (q[i] + q[i + 1]))) / (PI * diam[i] ** 3)) * 1;
       shear[i] += (tau - shear[i]) * shearBlur;
     }
+    if (onStep?.(now, q) === false) break;
     if (!recording) continue;
 
     // --- outputs
