@@ -1,45 +1,59 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lymvia · Flow Lab</title>
-<link rel="stylesheet" href="style.css?v=d53127b5fef6">
-</head><body>
-<header><div class="top"><div class="brand"><canvas width="78" height="78" id="logo"></canvas>Lymvia <span>Flow Lab</span></div>
-<nav id="pages" aria-label="Workspace"></nav>
-<div class="tools"><button id="reset">Reset</button><button id="capture" class="primary">Save run</button><button id="save">Export</button></div></div></header>
-<main>
-<section id="scenario">
-<div><span class="kicker">Vessel configuration</span><div class="segment" id="modes"></div></div>
-<div><span class="kicker">Anatomical scenario</span><div class="segment" id="sites"></div></div>
-<div><span class="kicker">Posture</span><div class="segment" id="pos"></div></div>
-<button class="compare" id="compare">Compare runs</button>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lymvia Flow Lab</title>
+<meta name="description" content="A browser simulator of lymph vessels, small veins and the surgical joins between them.">
+<link rel="stylesheet" href="style.css?v=ca9055bee6c1">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="top">
+  <div class="brand"><canvas width="78" height="78" id="logo" aria-hidden="true"></canvas>Lymvia <span>Flow Lab</span></div>
+  <nav id="pages" aria-label="Main"></nav>
+  <div class="tools"><button id="reset">Reset</button><button id="link">Share</button><button id="save">Export</button><button id="capture" class="primary">Save run</button></div>
+</div></header>
+<main id="main">
+<div id="subpages" class="segment" role="group" aria-label="Section pages"></div>
+<section id="scenario" aria-label="Scenario">
+  <div><span class="kicker">Where</span><div class="segment" id="sites"></div></div>
+  <div id="postureBox"><span class="kicker">Posture</span><div class="segment" id="pos"></div></div>
+  <div id="healthBox"><span class="kicker">Lymph vessel condition</span><div class="segment" id="healths"></div></div>
+  <div><span class="kicker">Connection</span><div class="segment" id="modes"></div></div>
+  <button class="compare" id="compare">Compare</button>
+  <p id="healthNote" class="minor"></p>
 </section>
 <div id="warning" role="alert" hidden></div>
+
 <div class="panel" id="flow">
-<div class="column">
-<article class="viewer">
-<div class="heading"><h1 id="viewTitle"></h1><span class="minor" id="flowLabel">Animated schematic</span></div>
-<div id="appliedView" hidden></div>
-<canvas id="vessels" width="1680" height="644" aria-label="Animated cutaway showing the simulated vessel diameter, valves and flow direction"></canvas>
-<div class="transport"><button id="play" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Return to start">↺</button><span id="time"></span><input type="range" min="0" max="119.95" step=".05" value="0" id="timeline" aria-label="Simulation time"><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="6" selected>6×</option><option value="12">12×</option></select></div>
-<div id="stats" class="metrics"></div><div class="note" id="plain"></div>
-</article>
-<article class="plot"><div class="heading"><h2>Time history</h2><div class="segment small" id="traces"></div></div>
-<div id="legend"></div><canvas id="graph" width="1680" height="364" aria-label="Computed history over two minutes"></canvas>
-<div id="rangeNote" class="note"></div></article>
-<article id="mechanisms"></article>
+  <div class="column" id="flowBody">
+    <article class="viewer">
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <div id="appliedView" hidden></div>
+      <div class="stage"><canvas id="vessels" role="img" aria-label="Animated vessel showing each pumping segment, its valves and which way lymph moves"></canvas></div>
+      <div class="transport"><button id="play" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Return to start">↺</button><input type="range" min="0" max="119.95" step=".05" value="0" id="timeline" aria-label="Simulation time"><span id="time"></span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="6" selected>6×</option><option value="12">12×</option></select><button id="look" class="wide"></button></div>
+      <div id="stats" class="metrics"></div>
+      <div class="pinRow"><div id="pinBox"></div><div id="changes" hidden></div></div>
+    </article>
+    <article id="mapBox" class="plot"><div class="heading"><h2>Contraction map</h2><span class="minor">Dark means squeezed</span></div>
+      <div class="plotArea"><canvas id="kymo" role="img" aria-label="Map of every contraction. Rows are segments and columns are seconds."></canvas></div>
+      <p class="note">Each row is one segment. A slanted streak is a contraction travelling along the vessel. A vertical streak means the segments squeezed together. Click to jump to that moment.</p></article>
+    <article class="plot"><div class="heading"><h2>Over two minutes</h2><div class="segment small" id="traces"></div></div>
+      <div id="legend"></div><div class="plotArea"><canvas id="graph" role="img" aria-label="Computed history over two minutes"></canvas></div>
+      <div id="rangeNote" class="note"></div><div class="note actions"><button id="isolate">See what each pump adds</button><span id="flowLabel"></span></div></article>
+  </div>
+  <aside><div class="heading"><h2 id="viewTitle"></h2></div><div id="human"></div><div class="depthRow"><div class="segment small" id="depth"></div></div><div id="settings"></div></aside>
 </div>
-<aside><div class="heading"><h2>Model inputs</h2><span class="minor">Editable</span></div><div id="human"></div><div id="settings"></div></aside>
-</div>
+
 <div id="contact" class="panel" hidden>
-<div class="column"><article><div class="heading"><h1>Component contact</h1><label class="toggle"><input type="checkbox" id="on">Fit device</label></div>
-<canvas id="section" width="1640" height="636" aria-label="Cross section of the lumen, internal support, tissue and external cuff"></canvas>
-<div class="metrics" id="loads"></div>
-<div class="note" id="loadNote"></div></article>
-<article id="limits"></article>
-<article id="fluidLoads"></article>
-</div>
-<aside><div class="heading"><h2>Fit &amp; loading</h2></div><div id="fit"></div></aside>
+  <div class="column" id="contactBody">
+    <article><div class="heading"><h1>Component contact</h1><label class="toggle"><input type="checkbox" id="on">Fit device</label></div>
+      <canvas id="section" width="1640" height="636" role="img" aria-label="Cross section of the lumen, internal support, tissue and external cuff"></canvas>
+      <div class="metrics" id="loads"></div><div class="note" id="loadNote"></div></article>
+    <article id="limits"></article><article id="fluidLoads"></article>
+  </div>
+  <aside><div class="heading"><h2>Fit and loading</h2></div><div id="fit"></div></aside>
 </div>
 <div id="bench" hidden>
 <article class="padded intro"><h1>Bench data</h1><p>Enter measurements for one specimen group at a time. Blank fields keep the theoretical model active. Match the vessel, loading direction, clamp footprint, rate, hydration and test duration before comparing a load to a measured endpoint.</p>
@@ -59,9 +73,11 @@
 <article class="padded"><div class="actions"><button class="primary" id="apply">Apply bench data</button><button id="load">Load saved run</button><input type="file" hidden id="file" accept=".json"><button id="clear">Clear bench data</button></div>
 <p>Paste two numeric columns separated by commas or tabs, one point per line, in ascending x order. Use Export to save a JSON file before closing. Saved runs stay in this browser. Export JSON for a portable backup.</p><div id="benchMsg" role="status"></div>
 </article></div>
-<div id="cad" hidden></div><div id="runs" hidden></div><div id="edge" hidden></div><div id="methods" hidden></div>
-<footer>Exploratory engineering model. Regional scenarios and tissue loading require bench validation. <button id="read">Equations &amp; evidence</button></footer>
+<div id="cad" hidden></div><div id="runs" hidden></div><div id="edge" hidden></div>
+<div id="learn" class="stack" hidden></div><div id="day" hidden></div><div id="explore" class="stack" hidden></div>
+<div id="evidence" class="stack" hidden></div><div id="methods" class="stack" hidden></div>
+<footer>A research and teaching model. It is not for diagnosis or treatment. <button id="read">See how it compares with measurements</button></footer>
 </main>
-<dialog id="modal"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>
-
-<script src="vendor/fflate.js"></script><script src="app.min.js?v=d53127b5fef6"></script></body></html>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>
+<script src="vendor/fflate.js"></script><script src="app.min.js?v=dac31a53cfa7"></script>
+</body></html>

@@ -1,2 +1,58 @@
-# lymvia-simulator
-Lymvia Flow Lab • Browser simulator for lymphatic vessels, small veins and lymphovenous anastomoses. Exploratory engineering use only.
+# Lymvia Flow Lab
+
+A browser simulator of lymph vessels, small veins and the surgical joins between them (lymphovenous anastomosis, LVA).
+
+**Research and teaching only. It is not for diagnosis or treatment.**
+
+## What you can do
+
+| Page | Use it to |
+| --- | --- |
+| Simulate | Choose a region, posture, vessel condition and connection. Watch the pumping chain and read a plain summary. |
+| Learn | Predict what will happen, run the experiment, and see why. Seven short lessons and a glossary. |
+| Daily life | Build a day of lying, sitting, standing and walking. See limb swelling and what a join moves. |
+| Explore | Sweep an input, rank what matters most, estimate person-to-person spread, draw a pump curve, run a cuff test. |
+| Device | Fit a coupler, import CAD, screen contact pressure and edge stress. |
+| Records | Save and compare runs, export CSV or ZIP, enter bench measurements. |
+| Evidence | Run the model against published measurements, and read the methods and sources. |
+
+## How the model works
+
+Each vessel is a chain of 2 to 12 pumping segments with valves, solved together with the vein by an implicit volume balance. Segments set their own rhythm from wall stretch, pass contractions to their neighbours, and weaken under fast flow. A slower tissue model follows limb swelling over a week.
+
+Constants come from published measurements where they exist. Where they do not, the app labels them as assumptions. Two examples: muscle strength comes from the human thoracic duct, and the strengths given to diseased vessels are assumed.
+
+## How well it matches
+
+Run `npm run validate` for the current table, or open Evidence in the app. MATCHLINE The known misses are:
+
+- Adding segments barely raises the load a vessel can hold. Rat tails show a clear rise.
+- Warming the skin raises flow by less than was measured.
+- Walking raises flow by less than cycling did in people.
+
+Many of the measured ranges are broad, so matching one is a low bar.
+
+## Work on the code
+
+```
+npm install
+npm run check      # lint, tests, build
+npm run validate   # model against measurement
+npm run build      # writes docs/, which GitHub Pages serves
+```
+
+```
+src/data/      presets, inputs, sources, lessons
+src/engine/    physics, no page code
+src/ui/        pages, charts, drawing
+test/          physics, evidence, lesson and version 1 regression tests
+docs/          built site
+```
+
+Do not edit `docs/app.min.js`, `docs/style.css` or `docs/index.html` by hand. The build overwrites them.
+
+## Version 1 files
+
+Settings and runs saved before version 2 reopen on the original solver and give the same numbers. A regression test checks 44 scenarios against the last version 1 release. Choose **Physiology (version 2)** under All inputs to rerun one on the new model.
+
+`src/` was recovered from the published version 1 bundle, because this repository held only the built files. Some older modules, mainly CAD, saved runs and 3D drawing, still have short machine-made variable names.
