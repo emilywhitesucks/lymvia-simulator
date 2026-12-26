@@ -1,18 +1,17 @@
-/** Simulate page: live vessel, plain summary, results and history. */
+/** Simulate page: plain summary, results and history. The vessel window is in stage-panel.js. */
 import { MODES, HEALTH } from "../data/scenarios.js";
 import { INPUTS } from "../data/fields.js";
 import { explain } from "../engine/explain.js";
 import { clamp } from "../engine/math.js";
-import { COLOR, fitCanvas, niceTicks } from "./charts.js";
-import { canvasContext, drawVessels } from "./draw.js";
+import { COLOR, FONT, fitCanvas, niceTicks } from "./charts.js";
 import { byId, escapeHtml, plain, isValid } from "./dom.js";
 import { bodyFigure } from "./figure.js";
 import { changedInputs, renderInputs, resetToPreset } from "./inputs.js";
-import { applyPatch, renderNav, requestRefresh } from "./app.js";
+import { applyPatch, requestRefresh } from "./app.js";
 import { compareScenarios } from "./runs.js";
-import { renderAppliedView } from "./scene.js";
+import { paintVessel, renderStageButtons } from "./stage-panel.js";
 import { state } from "./state.js";
-import { drawChain, drawContractionMap, drawPressureProfile } from "./vessel.js";
+import { drawContractionMap, drawPressureProfile } from "./vessel.js";
 
 export const scenarioName = (p) =>
   [p.site, p.posture.toLowerCase(), p.mode === "vein" ? "vein" : HEALTH[p.health].label.toLowerCase() + " vessel", p.mode === "end" || p.mode === "side" ? MODES[p.mode].toLowerCase() + " join" : ""]
@@ -72,9 +71,8 @@ export function renderFlowResults() {
     requestRefresh();
   };
   byId("human").innerHTML = bodyFigure(p);
-  renderAppliedView();
   byId("mapBox").hidden = !r.frames[0].chain;
-  byId("look").hidden = !r.frames[0].chain || !byId("appliedView").hidden && state.show3d;
+  renderStageButtons();
   byId("rangeNote").textContent =
     `Forward ${plain(r.forward, 1)}, backward ${plain(r.back, 1)} µL/min. ` +
     (p.mode === "vein" ? "Measured at the vein outlet." : p.mode === "lymph" ? "Measured at the last valve." : "Measured across the join.") +
@@ -108,7 +106,7 @@ function drawHistory(canvas, r, now, traces) {
   lo -= lo < 0 ? pad : 0;
   hi += pad;
   const X = (t) => left + ((w - left - right) * t) / r.seconds, Y = (v) => top + ((base - top) * (hi - v)) / (hi - lo);
-  g.font = '400 12px -apple-system, "Segoe UI", Arial, sans-serif';
+  g.font = `400 13px ${FONT}`;
   g.textBaseline = "middle";
   const stroke = (points, color, width) => {
     g.beginPath();
@@ -136,19 +134,17 @@ function drawHistory(canvas, r, now, traces) {
   plotBox = { left, span: w - left - right };
 }
 
-export function paint() {
+/** The vessel can move on every screen frame. Charts are redrawn less often, because nobody can read them that fast. */
+export function paint(charts = true) {
   const r = state.result;
   if (state.page !== "flow" || !isValid(r)) return;
   const frame = r.frames[Math.min(r.frames.length - 1, Math.floor(state.time / r.dt))];
-  if (!byId("vessels").hidden) {
-    if (frame.chain) drawChain(byId("vessels"), r, frame, state.look);
-    else {
-      byId("vessels").style.height = "";
-      byId("vessels").width = 1680;
-      byId("vessels").height = 644;
-      drawVessels(canvasContext(byId("vessels")), r, frame);
-    }
-  }
+  paintVessel();
+  byId("timeline").value = state.time;
+  if (!charts) return;
+  const q = frame.rate ?? 60 * frame.q;
+  byId("flowNow").innerHTML = `${q < -0.05 ? "Backward" : q > 0.05 ? "Forward" : "Still"} <b>${plain(Math.abs(q), 1)}</b> µL/min now`;
+  byId("flowNow").className = q < -0.05 ? "back" : "";
   if (frame.chain) state.mapBox = drawContractionMap(byId("kymo"), r, state.time);
   if (state.trace === "Profile") {
     byId("legend").innerHTML = `<span style="--swatch:${COLOR.lymph}">Pressure now, mmHg</span><span style="--swatch:#cfe5df">Range over two minutes</span>`;
@@ -160,7 +156,6 @@ export function paint() {
     drawHistory(byId("graph"), r, frame, traces);
   }
   byId("time").textContent = Math.floor(state.time) + " of 120 s";
-  byId("timeline").value = state.time;
 }
 
 export function pause() {
@@ -193,11 +188,6 @@ export function wirePlayback() {
   };
   byId("graph").onclick = seek(byId("graph"), () => plotBox);
   byId("kymo").onclick = seek(byId("kymo"), () => state.mapBox);
-  byId("look").onclick = () => {
-    state.look = state.look === "cut" ? "camera" : "cut";
-    renderNav();
-    paint();
-  };
   byId("isolate").onclick = comparePumps;
 }
 

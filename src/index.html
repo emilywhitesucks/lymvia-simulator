@@ -4,58 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lymvia Flow Lab</title>
+<meta name="theme-color" content="#0d3a3f">
 <meta name="description" content="A browser simulator of lymph vessels, small veins and the surgical joins between them.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="top">
-  <div class="brand"><canvas width="78" height="78" id="logo" aria-hidden="true"></canvas>Lymvia <span>Flow Lab</span></div>
+<header class="top">
+  <div class="brand"><svg id="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 26C10 14 16 14 20 20s10 6 16-6" class="l"/><path d="M4 33C10 21 16 21 20 27s10 6 16-6" class="v"/><circle cx="20" cy="20" r="3.2"/></svg><b>Lymvia</b> <span>Flow Lab</span></div>
   <nav id="pages" aria-label="Main"></nav>
-  <div class="tools"><button id="reset">Reset</button><button id="link">Share</button><button id="save">Export</button><button id="capture" class="primary">Save run</button></div>
-</div></header>
+  <div class="tools"><button id="link">Share</button><button id="save">Export</button><button id="capture" class="primary">Save run</button></div>
+</header>
 <main id="main">
-<div id="subpages" class="segment" role="group" aria-label="Section pages"></div>
-<section id="scenario" aria-label="Scenario">
-  <div><span class="kicker">Where</span><div class="segment" id="sites"></div></div>
-  <div id="postureBox"><span class="kicker">Posture</span><div class="segment" id="pos"></div></div>
-  <div id="healthBox"><span class="kicker">Lymph vessel condition</span><div class="segment" id="healths"></div></div>
-  <div><span class="kicker">Connection</span><div class="segment" id="modes"></div></div>
-  <button class="compare" id="compare">Compare</button>
-  <p id="healthNote" class="minor"></p>
-</section>
+<div id="subpages" class="tabs" role="group" aria-label="Section pages"></div>
+<div id="scenarioBar"><section id="scenario" aria-label="Scenario">
+  <div class="pick three"><span class="label">Where</span><div id="sites" class="options"></div></div>
+  <div class="pick" id="postureBox"><span class="label">Posture</span><div id="pos" class="options"></div></div>
+  <div class="pick" id="healthBox"><span class="label">Lymph vessel condition</span><div id="healths" class="options"></div><p id="healthNote"></p></div>
+  <div class="pick" id="modeBox"><span class="label">Connection</span><div id="modes" class="options"></div></div>
+</section></div>
 <div id="warning" role="alert" hidden></div>
 
-<div class="panel" id="flow">
-  <div class="column" id="flowBody">
-    <article class="viewer">
-      <div id="summary" class="summary" aria-live="polite"></div>
-      <div id="appliedView" hidden></div>
-      <div class="stage"><canvas id="vessels" role="img" aria-label="Animated vessel showing each pumping segment, its valves and which way lymph moves"></canvas></div>
-      <div class="transport"><button id="play" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Return to start">↺</button><input type="range" min="0" max="119.95" step=".05" value="0" id="timeline" aria-label="Simulation time"><span id="time"></span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="6" selected>6×</option><option value="12">12×</option></select><button id="look" class="wide"></button></div>
-      <div id="stats" class="metrics"></div>
-      <div class="pinRow"><div id="pinBox"></div><div id="changes" hidden></div></div>
-    </article>
-    <article id="mapBox" class="plot"><div class="heading"><h2>Contraction map</h2><span class="minor">Dark means squeezed</span></div>
-      <div class="plotArea"><canvas id="kymo" role="img" aria-label="Map of every contraction. Rows are segments and columns are seconds."></canvas></div>
+<div id="flow" class="lab">
+  <section class="theatre" aria-label="Live vessel">
+    <div id="summary" class="summary" aria-live="polite"></div>
+    <div class="viewport" id="viewport">
+      <canvas id="vessel3d" tabindex="0" role="img" aria-label="3D vessel showing each pumping segment, its valves and which way lymph moves. Use the arrow keys to turn it and plus or minus to zoom." hidden></canvas>
+      <canvas id="vessels" role="img" aria-label="Animated vessel showing each pumping segment, its valves and which way lymph moves"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <div id="looks" class="chips top left" role="group" aria-label="How to draw the vessel"></div>
+      <div id="layers" class="chips top right" role="group" aria-label="Layers"></div>
+      <div id="views" class="chips bottom left" role="group" aria-label="Viewpoint"></div>
+      <div id="zooms" class="chips bottom right"><button id="picture">Save picture</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button></div>
+      <p id="stageHint">Drag to turn it. Click, then scroll to zoom.</p>
+      <div id="stageTip" hidden></div>
+    </div>
+    <div class="transport"><button id="play" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Return to start">↺</button><input type="range" min="0" max="119.95" step=".05" value="0" id="timeline" aria-label="Simulation time"><span id="time"></span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="3">3×</option><option value="6" selected>6×</option><option value="12">12×</option></select><output id="flowNow"></output></div>
+    <div id="stageKey" class="key"></div>
+  </section>
+  <aside class="rail" aria-label="Setup"><div id="railScenario"></div><div id="human"></div><div class="depthRow"><h2>Settings</h2><div id="depth" class="options small"></div></div><div id="settings"></div><div class="railFoot"><button id="reset">Reset everything</button></div></aside>
+  <div class="readings">
+    <section aria-label="Results"><div id="stats" class="metrics"></div>
+      <div class="pinRow"><div id="pinBox"></div><button id="compare">Compare scenarios</button></div><div class="pinRow" id="changes" hidden></div>
+      <p id="stageNote" class="note"></p></section>
+    <article id="mapBox"><div class="heading"><h2>Every contraction in two minutes</h2><span class="minor">Dark means squeezed</span></div>
+      <canvas id="kymo" role="img" aria-label="Map of every contraction. Rows are segments and columns are seconds."></canvas>
       <p class="note">Each row is one segment. A slanted streak is a contraction travelling along the vessel. A vertical streak means the segments squeezed together. Click to jump to that moment.</p></article>
-    <article class="plot"><div class="heading"><h2>Over two minutes</h2><div class="segment small" id="traces"></div></div>
-      <div id="legend"></div><div class="plotArea"><canvas id="graph" role="img" aria-label="Computed history over two minutes"></canvas></div>
-      <div id="rangeNote" class="note"></div><div class="note actions"><button id="isolate">See what each pump adds</button><span id="flowLabel"></span></div></article>
+    <article><div class="heading"><h2>Over two minutes</h2><div class="tabs small" id="traces"></div></div>
+      <div id="legend" class="key"></div><canvas id="graph" role="img" aria-label="Computed history over two minutes"></canvas>
+      <p id="rangeNote" class="note"></p><button id="isolate">See what each pump adds</button></article>
   </div>
-  <aside><div class="heading"><h2 id="viewTitle"></h2></div><div id="human"></div><div class="depthRow"><div class="segment small" id="depth"></div></div><div id="settings"></div></aside>
 </div>
 
-<div id="contact" class="panel" hidden>
+<div id="contact" class="panel sheet" hidden>
   <div class="column" id="contactBody">
     <article><div class="heading"><h1>Component contact</h1><label class="toggle"><input type="checkbox" id="on">Fit device</label></div>
       <canvas id="section" width="1640" height="636" role="img" aria-label="Cross section of the lumen, internal support, tissue and external cuff"></canvas>
       <div class="metrics" id="loads"></div><div class="note" id="loadNote"></div></article>
     <article id="limits"></article><article id="fluidLoads"></article>
   </div>
-  <aside><div class="heading"><h2>Fit and loading</h2></div><div id="fit"></div></aside>
+  <aside class="rail"><div class="heading"><h2>Fit and loading</h2></div><div id="fit"></div></aside>
 </div>
-<div id="bench" hidden>
+<div id="bench" class="sheet" hidden>
 <article class="padded intro"><h1>Bench data</h1><p>Enter measurements for one specimen group at a time. Blank fields keep the theoretical model active. Match the vessel, loading direction, clamp footprint, rate, hydration and test duration before comparing a load to a measured endpoint.</p>
 <div class="fields"><label>Specimen and protocol<input id="testNote" placeholder="e.g. Pig hind limb, fresh, hydrated"></label><label>Specimen type<select id="fixture"><option value="lymph">Lymphatic</option><option value="vein">Vein</option><option value="both">Overlapped pair</option></select></label></div>
 </article>
@@ -73,9 +83,9 @@
 <article class="padded"><div class="actions"><button class="primary" id="apply">Apply bench data</button><button id="load">Load saved run</button><input type="file" hidden id="file" accept=".json"><button id="clear">Clear bench data</button></div>
 <p>Paste two numeric columns separated by commas or tabs, one point per line, in ascending x order. Use Export to save a JSON file before closing. Saved runs stay in this browser. Export JSON for a portable backup.</p><div id="benchMsg" role="status"></div>
 </article></div>
-<div id="cad" hidden></div><div id="runs" hidden></div><div id="edge" hidden></div>
-<div id="learn" class="stack" hidden></div><div id="day" hidden></div><div id="explore" class="stack" hidden></div>
-<div id="evidence" class="stack" hidden></div><div id="methods" class="stack" hidden></div>
+<div id="cad" class="sheet" hidden></div><div id="runs" class="sheet" hidden></div><div id="edge" class="sheet" hidden></div>
+<div id="learn" class="sheet" hidden></div><div id="day" class="sheet" hidden></div><div id="explore" class="sheet stack" hidden></div>
+<div id="evidence" class="sheet stack" hidden></div><div id="methods" class="sheet stack" hidden></div>
 <footer>A research and teaching model. It is not for diagnosis or treatment. <button id="read">See how it compares with measurements</button></footer>
 </main>
 <dialog id="modal" aria-labelledby="dialogTitle"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>

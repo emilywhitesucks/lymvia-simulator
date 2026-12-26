@@ -179,7 +179,7 @@ export function defaultRunName() {
     MODES[state.params.mode],
     state.params.posture,
     state.params.device ? state.params.design?.name || "Fitted" : "Bare",
-  ].join(" · ");
+  ].join(", ");
 }
 
 export function renderRuns() {
@@ -212,11 +212,11 @@ export function renderRuns() {
                 "</b><small>" +
                 escapeHtml(
                   e.setup.Region +
-                    " · " +
+                    ", " +
                     e.setup.Configuration +
-                    " · " +
+                    ", " +
                     e.setup.Posture +
-                    " · " +
+                    ", " +
                     new Date(e.stamp).toLocaleString(),
                 ) +
                 "</small>",
@@ -306,7 +306,7 @@ export function renderRuns() {
   const i = [...new Set(a.flatMap(Object.keys))];
   const s = [
     "Measure",
-    ...e.map((e, t) => escapeHtml(e.label) + (t ? "" : " · baseline")),
+    ...e.map((e, t) => escapeHtml(e.label) + (t ? "" : " (baseline)")),
   ];
   const o = i.filter(
     (t) =>
@@ -318,7 +318,7 @@ export function renderRuns() {
     e.some((e) => JSON.stringify(e.config[n]) !== JSON.stringify(t.config[n])),
   );
   byId("resultsView").innerHTML =
-    `<article class="padded"><div class="rowflex"><h2>Outcome comparison</h2><select aria-label="Chart outcome" id="outcome">${optionList(Object.fromEntries(n.map((e) => [e, e])), state.outcome)}</select></div>\n <div id="bars"></div><p>Δ is the change from the first selected run. Bar length represents magnitude. Compare flows at the same outlet and check warnings above.</p></article>\n <article><div class="heading"><h2>Inputs</h2><label class="toggle"><input type="checkbox" id="changed" ${state.differencesOnly ? "checked" : ""}>Differences only</label></div>\n ${r.length ? '<p class="note">Different measured curves · ' + r.join(", ") + ". See settings in the ZIP for each point.</p>" : ""}\n ${
+    `<article class="padded"><div class="rowflex"><h2>Outcome comparison</h2><select aria-label="Chart outcome" id="outcome">${optionList(Object.fromEntries(n.map((e) => [e, e])), state.outcome)}</select></div>\n <div id="bars"></div><p>Δ is the change from the first selected run. Bar length represents magnitude. Compare flows at the same outlet and check warnings above.</p></article>\n <article><div class="heading"><h2>Inputs</h2><label class="toggle"><input type="checkbox" id="changed" ${state.differencesOnly ? "checked" : ""}>Differences only</label></div>\n ${r.length ? '<p class="note">Different measured curves: ' + r.join(", ") + ". See settings in the ZIP for each point.</p>" : ""}\n ${
       o.length
         ? table(
             s,
@@ -349,7 +349,7 @@ export function renderRuns() {
           '</span><div><i style="width:' +
           (100 * Math.abs(t[a])) / n +
           "%;background:" +
-          (t[a] < 0 ? "#b95227" : a ? "#4185a7" : "#00806b") +
+          (t[a] < 0 ? "#b3501e" : a ? "#3b55bd" : "#007e61") +
           '"></i></div><b>' +
           cell(t[a]) +
           "</b><span>" +
@@ -426,7 +426,7 @@ export function compareScenarios(e, t, n, a = false) {
       ) +
       "<p>Outside curve shows the fraction of time outside measured wall data. Contact is peak pressure. Bending is the added wall stress from insertion. No result certifies safety. See Runs for every input, outcome and change from baseline.</p>" +
       (s.length
-        ? '<p class="warn">Excluded after solver or fit failure · ' +
+        ? '<p class="warn">Excluded after solver or fit failure: ' +
           escapeHtml(s.join(", ")) +
           "</p>"
         : "") +

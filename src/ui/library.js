@@ -8,7 +8,7 @@ import {
   meshCache,
   readCad,
 } from "./mesh.js";
-import { resetCamera } from "./scene.js";
+import { resetView } from "./assembly.js";
 import { state } from "./state.js";
 
 export function withStore(e, t, n) {
@@ -132,7 +132,7 @@ export function openDesign(e, t = "", n = false) {
   state.designDirty = n;
   state.draftPending = true;
   state.viewMode = e.parts.some((e) => e.key) ? "xray" : "cut";
-  resetCamera();
+  resetView();
 }
 
 export function adoptDesign(e) {

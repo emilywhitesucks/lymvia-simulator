@@ -6,7 +6,7 @@ export default [
   js.configs.recommended,
   {
     files: ["src/**/*.js", "test/**/*.js", "*.mjs"],
-    languageOptions: { globals: { ...globals.browser, ...globals.nodeBuiltin, fflate: "readonly", IMPORTER_VERSION: "readonly" } },
+    languageOptions: { globals: { ...globals.browser, ...globals.nodeBuiltin, fflate: "readonly", IMPORTER_VERSION: "readonly", SCENE_VERSION: "readonly" } },
     rules: { "no-unused-vars": ["error", { args: "none" }], "no-useless-assignment": "off" },
   },
 ];

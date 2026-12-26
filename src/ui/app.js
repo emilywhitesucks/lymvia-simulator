@@ -10,7 +10,7 @@ import { byId, isValid, segmented, setWarning } from "./dom.js";
 import { renderEdge } from "./edge-page.js";
 import { renderEvidence } from "./evidence-page.js";
 import { renderExplore } from "./explore.js";
-import { paint, renderFlowResults, scenarioName, traceNames } from "./flow.js";
+import { paint, renderFlowResults, traceNames } from "./flow.js";
 import { renderInputs } from "./inputs.js";
 import { renderLearn } from "./learn.js";
 import { renderMethods } from "./methods.js";
@@ -56,7 +56,7 @@ export function renderNav() {
   segmented("pos", Object.fromEntries(Object.keys(POSTURES[p.site]).map((k) => [k, k])), p.posture, (posture) => choose(posturePreset(p.site, posture)));
   segmented("healths", Object.fromEntries(Object.entries(HEALTH).map(([k, h]) => [k, h.label])), p.health, (health) => choose(healthPreset(p.site, health)));
   byId("healthNote").textContent = HEALTH[p.health].note;
-  segmented("modes", { lymph: "Lymph vessel", side: "Join, end-to-side", end: "Join, end-to-end", vein: "Vein only" }, p.mode, (mode) => choose({ mode }));
+  segmented("modes", { lymph: "Lymph vessel", side: "Joined to side of vein", end: "Joined end to end", vein: "Vein only" }, p.mode, (mode) => choose({ mode }));
   // Vessel health has no meaning for a vein on its own. Daily life always adds the join itself.
   byId("healthBox").hidden = p.mode === "vein" || p.engine === "classic";
   byId("postureBox").hidden = state.page === "day";
@@ -65,14 +65,15 @@ export function renderNav() {
     renderNav();
     renderInputs();
   });
-  byId("look").textContent = state.look === "cut" ? "Dye camera view" : "Cutaway view";
 }
 
 export function showPage(page) {
   state.page = page;
   for (const id in PAGES) byId(id).hidden = id !== page;
-  byId("scenario").hidden = !WITH_SCENARIO.includes(page);
-  byId("compare").hidden = page !== "flow";
+  // The scenario pickers live in the setup rail on Simulate and in a bar on the other pages.
+  byId(page === "flow" ? "railScenario" : "scenarioBar").append(byId("scenario"));
+  byId("scenarioBar").hidden = page === "flow" || !WITH_SCENARIO.includes(page);
+  document.body.dataset.page = page;
   byId("on").checked = state.params.device;
   renderNav();
   renderInputs();
@@ -129,7 +130,8 @@ export function refresh() {
   if (state.page === "runs") renderRuns();
   if (state.page === "learn") renderLearn();
   if (state.page === "evidence") renderEvidence();
-  byId("flowBody").hidden = byId("contactBody").hidden = !ok;
+  byId("flow").classList.toggle("broken", !ok);
+  byId("contactBody").hidden = !ok;
   if (!ok) {
     setWarning(state.result.fail
       ? "The solver could not settle on an answer. Move the last input you changed back toward its old value, or press Undo changes."
@@ -140,7 +142,6 @@ export function refresh() {
   }
   setWarning(["runs", "learn", "evidence", "bench", "methods"].includes(state.page) ? "" : warnings(state.result).join(" "));
   if (state.page === "flow") {
-    byId("viewTitle").textContent = scenarioName(p).replace(/^./, (c) => c.toUpperCase());
     renderFlowResults();
     renderTraceTabs();
     paint();

@@ -6,7 +6,11 @@ export const state = {
   params: structuredClone(DEFAULTS),
   page: "flow",
   expert: false, // show every input
-  look: "cut", // vessel drawing style: "cut" or "camera"
+  look: "cut", // vessel drawing style: "cut", "whole" or "dye"
+  colour: "muscle", // wall colour: "muscle" or "pressure"
+  fat: true,
+  labels: true,
+  viewpoint: "overview",
   pinned: null, // result kept for comparison
   mapBox: null, // plot area of the contraction map, for clicks
   lesson: 0,
@@ -21,10 +25,8 @@ export const state = {
   result: null,
   lastFrame: 0,
   lastPaint: 0,
-  camera: undefined,
   viewMode: "cut",
   redrawScene: () => {},
-  show3d: true,
   solutions: [],
   solutionId: "",
   designDirty: false,

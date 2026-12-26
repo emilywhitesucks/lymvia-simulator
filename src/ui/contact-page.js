@@ -11,7 +11,7 @@ byId("loads").innerHTML =
   metric(
     "Radial gap",
     state.params.device ? fmt(1e3 * e.gap, 1) : "—",
-    "µm · per side",
+    "µm per side",
   ) +
   metric(
     "Wall squeeze",
@@ -21,18 +21,18 @@ byId("loads").innerHTML =
         : fmt(100 * e.strain, 1)
       : "—",
     state.params.loading === "force"
-      ? "% · nominal gap"
-      : "% · thickness lost",
+      ? "% at the nominal gap"
+      : "% of thickness lost",
   ) +
   metric(
     "Normal load",
     state.params.device ? fmt(e.normal) : "—",
-    "mN · device only",
+    "mN from the device",
   ) +
   metric(
     "Peak pressure",
     fmt(state.result.maxContact),
-    "kPa · incl. transfer",
+    "kPa with transfer",
   );
 byId("loadNote").textContent = state.params.device
   ? "Stack " +
@@ -63,7 +63,7 @@ const n = (e, t, n, a = true) =>
         ? "Load unavailable"
         : fmt((100 * e) / t, 1) +
           "% of endpoint" +
-          (e >= t ? " · reached or exceeded" : "")
+          (e >= t ? ", reached or exceeded" : "")
       : "Different tissue stack";
 const a = (e, t) => (e == null ? "Unmeasured" : fmt(e) + " " + t);
 const i =

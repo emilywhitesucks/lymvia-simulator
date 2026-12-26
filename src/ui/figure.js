@@ -24,7 +24,7 @@ export function bodyFigure(p) {
   const limb = (points, width, color) =>
     `<polyline fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" points="${points.map((q) => q.join(",")).join(" ")}"/>`;
   const shift = (q, dx, dy) => [q[0] + dx, q[1] + dy];
-  const body = "#4b7482", far = "#80a8ad", floor = "#b1c8c9";
+  const body = "#2f6266", far = "#8fb3b2", floor = "#b9cdc9";
   const gaugeX = lying ? 241 : 164, gaugeY = clamp(heart[1] + 0.97 * p.height, 7, 150);
   const support = sitting
     ? limb([[53, 140], [53, 94], [102, 94], [102, 140]], 5, floor)
@@ -35,14 +35,14 @@ export function bodyFigure(p) {
   return `<div class="postureFigure"><svg viewBox="0 0 277 163" role="img" aria-label="${p.posture}. ${p.site} vessel, ${below.toLowerCase()}.">
 ${support}${farArm}${limb(farLeg, 10, far)}${limb([hip, knee, foot, shift(foot, lying ? 1 : 11, lying ? -10 : 1)], 11, body)}
 ${limb([head, neck], 9, body)}${limb([neck, hip], 24, body)}<circle cx="${head[0]}" cy="${head[1]}" r="11" fill="${body}"/>
-${limb([shift(neck, lying ? 0 : 6, lying ? 9 : -2), elbow, hand], 8, "#91bdc0")}
-<path d="M${heart[0]} ${heart[1]} H${gaugeX}" stroke="#bb5851" stroke-dasharray="4 4"/>
-<circle cx="${heart[0]}" cy="${heart[1]}" r="5" fill="#dc5d5e" stroke="white"/>
-<circle cx="${spot[0]}" cy="${spot[1]}" r="6" fill="#00806b" stroke="white" stroke-width="2"/>
-<path d="M${gaugeX} ${heart[1]} V${gaugeY}" stroke="#00806b" stroke-width="2"/>
-<path d="M${spot[0]} ${spot[1]} L${gaugeX} ${gaugeY}" stroke="#00806b" stroke-dasharray="3 4" fill="none"/>
-<circle cx="${gaugeX}" cy="${gaugeY}" r="4" fill="#00806b"/>
-<text x="${lying ? 154 : 173}" y="${lying ? 34 : 25}" fill="#a1423c" font-size="13">Heart level</text>
-<text x="${lying ? 154 : 173}" y="${lying ? 55 : 84}" fill="#00614f" font-size="16" font-weight="bold">${Math.abs(p.height)} cm</text></svg>
+${limb([shift(neck, lying ? 0 : 6, lying ? 9 : -2), elbow, hand], 8, "#79a5a5")}
+<path d="M${heart[0]} ${heart[1]} H${gaugeX}" stroke="#b3132f" stroke-dasharray="4 4"/>
+<circle cx="${heart[0]}" cy="${heart[1]}" r="5" fill="#c32d47" stroke="white"/>
+<circle cx="${spot[0]}" cy="${spot[1]}" r="6" fill="#007e61" stroke="white" stroke-width="2"/>
+<path d="M${gaugeX} ${heart[1]} V${gaugeY}" stroke="#007e61" stroke-width="2"/>
+<path d="M${spot[0]} ${spot[1]} L${gaugeX} ${gaugeY}" stroke="#007e61" stroke-dasharray="3 4" fill="none"/>
+<circle cx="${gaugeX}" cy="${gaugeY}" r="4" fill="#007e61"/>
+<text x="${lying ? 154 : 173}" y="${lying ? 34 : 25}" fill="#96122a" font-size="13">Heart level</text>
+<text x="${lying ? 154 : 173}" y="${lying ? 55 : 84}" fill="#0a5f4d" font-size="16" font-weight="bold">${Math.abs(p.height)} cm</text></svg>
 <p><b>${p.site} vessel.</b> ${below}.</p></div>`;
 }

@@ -8,11 +8,11 @@ A browser simulator of lymph vessels, small veins and the surgical joins between
 
 | Page | Use it to |
 | --- | --- |
-| Simulate | Choose a region, posture, vessel condition and connection. Watch the pumping chain and read a plain summary. |
+| Simulate | Choose a region, posture, vessel condition and connection. Turn a live 3D vessel to any angle, open its wall, go inside it, or switch to a dye camera view. |
 | Learn | Predict what will happen, run the experiment, and see why. Seven short lessons and a glossary. |
 | Daily life | Build a day of lying, sitting, standing and walking. See limb swelling and what a join moves. |
 | Explore | Sweep an input, rank what matters most, estimate person-to-person spread, draw a pump curve, run a cuff test. |
-| Device | Fit a coupler, import CAD, screen contact pressure and edge stress. |
+| Device | Fit a coupler, import CAD and see it in 3D on the vessel, screen contact pressure and edge stress. |
 | Records | Save and compare runs, export CSV or ZIP, enter bench measurements. |
 | Evidence | Run the model against published measurements, and read the methods and sources. |
 
@@ -21,6 +21,16 @@ A browser simulator of lymph vessels, small veins and the surgical joins between
 Each vessel is a chain of 2 to 12 pumping segments with valves, solved together with the vein by an implicit volume balance. Segments set their own rhythm from wall stretch, pass contractions to their neighbours, and weaken under fast flow. A slower tissue model follows limb swelling over a week.
 
 Constants come from published measurements where they exist. Where they do not, the app labels them as assumptions. Two examples: muscle strength comes from the human thoracic duct, and the strengths given to diseased vessels are assumed.
+
+## What the 3D vessel shows
+
+Wall width, muscle squeeze, valve state, pressure and the drift of cells are read from the solver at every moment. `test/anatomy.test.js` checks that the drawn widths equal the solved ones. Three things are changed or added so it can be read by eye:
+
+- Widths are drawn about 13 times larger than lengths. The page states the figure for the current setup.
+- Blood cells are slowed to a fifth of their speed.
+- The fat, stitches and number of cells are illustration only.
+
+Drag to turn it, or use the arrow keys. Click it and scroll to zoom, or pinch on a phone. Browsers without WebGL 2 get a flat drawing instead.
 
 ## How well it matches
 
@@ -54,15 +64,16 @@ npm run build      # writes docs/, which GitHub Pages serves
 ```
 src/data/      presets, inputs, sources, lessons
 src/engine/    physics, no page code
-src/ui/        pages, charts, drawing
-test/          physics, evidence, lesson and version 1 regression tests
+src/scene/     3D vessel and CAD viewer (three.js)
+src/ui/        pages, charts, controls
+test/          physics, evidence, lesson, 3D geometry and version 1 regression tests
 docs/          built site
 ```
 
-Do not edit `docs/app.min.js`, `docs/style.css` or `docs/index.html` by hand. The build overwrites them.
+Do not edit `docs/app.min.js`, `docs/scene.min.js`, `docs/style.css` or `docs/index.html` by hand. The build overwrites them.
 
 ## Version 1 files
 
 Settings and runs saved before version 2 reopen on the original solver and give the same numbers. A regression test checks 44 scenarios against the last version 1 release. Choose **Physiology (version 2)** under All inputs to rerun one on the new model.
 
-`src/` was recovered from the published version 1 bundle, because this repository held only the built files. Some older modules, mainly CAD, saved runs and 3D drawing, still have short machine-made variable names.
+`src/` was recovered from the published version 1 bundle, because this repository held only the built files. Some older modules, mainly CAD editing, mesh tools and saved runs, still have short machine-made variable names.

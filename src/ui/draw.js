@@ -17,7 +17,7 @@ export function canvasContext(e, t = 840) {
 
 export function drawText(e, t, n, a, i = INK, s = 15, o = "left", r = 550) {
   e.fillStyle = i;
-  e.font = r + " " + s + "px Arial, sans-serif";
+  e.font = r + " " + s + "px \"Atkinson Hyperlegible Next\", system-ui, sans-serif";
   e.textAlign = o;
   e.textBaseline = "middle";
   e.fillText(t, n, a);

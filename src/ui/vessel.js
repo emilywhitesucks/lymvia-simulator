@@ -1,12 +1,11 @@
 /** Live drawing of the pumping chain, drawn from the solver's own diameters, valves and volumes. */
 import { PI, clamp } from "../engine/math.js";
-import { COLOR, fitCanvas } from "./charts.js";
+import { COLOR, FONT, fitCanvas } from "./charts.js";
 import { fmt } from "./dom.js";
 
 /** Radius in pixels per mm of diameter. The isolated vessel has room to be drawn larger. */
 const SCALE = { lymph: 84, end: 56, side: 46 };
 const RADIUS_MAX = { lymph: 66, end: 52, side: 40 };
-const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
 
 const LOOKS = {
   cut: { back: "#f6fafa", text: COLOR.ink, soft: COLOR.muted, lymphText: COLOR.lymph, veinText: COLOR.vein },

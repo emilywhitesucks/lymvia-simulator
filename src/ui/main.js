@@ -5,12 +5,11 @@ import { validateSettings } from "../engine/validate.js";
 import { applyPatch, refresh, renderNav, showPage } from "./app.js";
 import { benchMessage, fillBench } from "./bench.js";
 import { byId, download, escapeHtml, fmt, isValid, openDialog } from "./dom.js";
-import { LYMPH_COLOR, VEIN_COLOR, canvasContext } from "./draw.js";
 import { comparePumps, paint, wirePlayback } from "./flow.js";
 import { adoptDesign } from "./library.js";
 import { RUNS_KEY, compareScenarios, defaultRunName, downloadCsv, exportReport, exportResults, makeRecord, persistRuns, sideBySide, traceTable } from "./runs.js";
-import { resetCamera } from "./scene.js";
 import { readLink, setupLink } from "./share.js";
+import { startStage } from "./stage-panel.js";
 import { state } from "./state.js";
 
 wirePlayback();
@@ -57,7 +56,6 @@ byId("compare").onclick = () => {
   };
 };
 
-resetCamera();
 try {
   state.runs = JSON.parse(localStorage.getItem(RUNS_KEY) || "[]");
   if (!Array.isArray(state.runs)) state.runs = [];
@@ -220,9 +218,9 @@ byId("file").onchange = async (e) => {
     benchMessage(
       "Loaded run for " +
         state.params.site +
-        " · " +
+        ", " +
         state.params.posture +
-        " · " +
+        ", " +
         MODES[state.params.mode] +
         ".",
     );
@@ -242,22 +240,6 @@ byId("reset").onclick = () => {
   showPage("flow");
 };
 
-!(function () {
-  const e = canvasContext(byId("logo"), 39);
-  e.lineWidth = 5;
-  e.lineCap = "round";
-  for (const [t, n] of [
-    [10, LYMPH_COLOR],
-    [21, VEIN_COLOR],
-  ]) {
-    e.beginPath();
-    e.moveTo(t, 5);
-    e.bezierCurveTo(t + 17, 14, t - 8, 24, t + 7, 34);
-    e.strokeStyle = n;
-    e.stroke();
-  }
-})();
-
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (calm) byId("play").click();
 let resizing = 0;
@@ -270,15 +252,15 @@ const shared = readLink();
 if (shared) state.params = shared;
 fillBench();
 showPage("flow");
+startStage();
 
 requestAnimationFrame(function tick(now) {
   if (!state.lastFrame) state.lastFrame = now;
   if (state.playing && state.page === "flow" && isValid(state.result)) {
     state.time = (state.time + Math.min(0.15, (now - state.lastFrame) / 1e3) * Number(byId("speed").value)) % 120;
-    if (now - state.lastPaint > 33) {
-      paint();
-      state.lastPaint = now;
-    }
+    const charts = now - state.lastPaint > 90;
+    paint(charts);
+    if (charts) state.lastPaint = now;
   }
   state.lastFrame = now;
   requestAnimationFrame(tick);

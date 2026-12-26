@@ -23,7 +23,7 @@ import {
 } from "./dom.js";
 import { refresh, showPage } from "./app.js";
 import { MAX_TRIANGLES, exampleCoil, measurePart, meshCache } from "./mesh.js";
-import { mountScene, roleSwatch, sceneMarkup } from "./scene.js";
+import { mountScene, roleSwatch, sceneMarkup } from "./assembly.js";
 import {
   LYMVIA_MAGIC,
   importParts,
@@ -53,7 +53,7 @@ export function renderCad() {
     escapeHtml(e[t]) +
     '"></label>';
   byId("cad").innerHTML =
-    `<article class="solutionBox">\n <div class="solutionBar">\n <label class="nameField">Solution name<input id="designName" maxlength="80" value="${escapeHtml(state.design.name)}"></label>\n <div class="actions"><button id="saveSolution" class="primary">${state.solutionId ? "Save changes" : "Save solution"}</button><button id="copySolution">Save a copy</button><button id="newSolution">New solution</button>\n <button id="libraryBtn">Saved solutions</button><button id="exportSolution">Export solution</button></div></div>\n <div id="libraryShelf"></div>\n <div class="solutionFoot"><span id="saveState"></span><span id="designMessage" role="status"></span></div>\n </article>\n <div class="cadGrid"><div class="column">\n <article><div class="heading"><h1>Assembly on vessel</h1><span class="minor">${MODES[state.params.mode]} · ${state.params.site}</span></div>\n <div id="design3d">${sceneMarkup()}</div>\n <div id="fitReadout" class="fitReadout"></div>\n <details id="vesselSizes"><summary>Vessel dimensions · mm</summary>\n <div class="group"><p class="minor">These inputs update the current scenario for all designs. Region presets reset lumen diameters. Check wall thickness against your specimen.</p>\n <div class="fields">${["dl", "dv", "tl", "tv"].map((e) => "<label>" + escapeHtml(INPUTS[e][0]) + '<input type="number" data-size="' + e + '" min="' + INPUTS[e][1] + '" max="' + INPUTS[e][2] + '" step="any" value="' + state.params[e] + '"></label>').join("")}</div>\n <button id="applySizes">Update vessel</button><span class="warn minor" id="sizeError" role="status"></span></div></details>\n <div class="assemblyActions"><div class="actions"><button id="attach" class="primary">Apply assembly</button><button id="sweep">Compare 4 materials</button><button id="seeFlow">View in Simulate</button></div>\n <p id="cadMsg" role="status"></p><div id="cadResult"></div></div></article>\n <article class="padded"><h2>How to read the fit</h2><p>Green shows the lymphatic and blue shows the vein. Tissue follows the support over the overlap, then tapers to your reference diameters. The cutaway reveals the inner device. Use Assembled for the intact surface or X-ray to see both devices together.</p>\n <p>Check the dimensions and roles before applying. The model represents each ring by one equivalent cylinder. Missing rings use the current rigid dimensions in Contact and force. Liners fill the gap and arms bend in series. The preview cannot establish contact pressure or tissue safety.</p>\n <div class="actions room"><button id="detach">Use manual device</button></div></article></div>\n <div class="column">\n <article class="partBox">\n <div class="heading"><h2>Parts · ${state.design.parts.length}</h2><button class="primary" id="filesBtn">Add CAD files</button><input hidden multiple id="partsInput" type="file" accept=".step,.stp,.igs,.iges,.stl,.obj"></div>\n <p class="partIntro">Choose one assembly or several parts for this solution. Named coil and clip bodies separate automatically. Incoming rings replace matching roles.</p>\n <div id="partList">${state.design.parts.map((e, t) => '<button class="partRow ' + (t === state.partIndex ? "picked" : "") + '" data-pick="' + t + '"><span>' + roleSwatch(e.role) + "<b>" + escapeHtml(e.name) + "</b><small>" + PART_ROLES[e.role] + " · " + (e.file ? escapeHtml(e.file) : "Manual dimensions") + "</small></span><span>" + escapeHtml(materialLabel(e)) + "</span></button>").join("")}</div>\n <div class="heading actions"><button id="morePart">Add part</button><button id="duplicate">Duplicate</button><button id="removePart" ${state.design.parts.length === 1 ? "disabled" : ""}>Remove selected</button></div></article>\n <article class="padded editor"><h2>Selected part</h2>\n <p>${e.open ? "This configuration is open. Load a closed clip for contact estimates." : Array.isArray(e.bodyNames) && e.bodyNames.length ? "Bodies · " + escapeHtml(e.bodyNames.join(" · ")) : "STEP, IGES, STL or OBJ · up to 30 MB per file."}</p>\n <div class="fields">${d("name", "Part name", "text")}<label>Mechanical role<select id="role">${optionList(PART_ROLES, e.role)}</select></label></div>\n <div class="drop"><button id="browse">${e.key ? "Replace CAD file" : "Import CAD file"}</button><input hidden multiple type="file" id="partFile" accept=".step,.stp,.igs,.iges,.stl,.obj"><span>${escapeHtml(e.file) || "Up to 30 MB per file"}</span></div>\n ${e.role === "inner" ? '<div class="room"><button id="example">Try example coil</button><p>The six-turn example is converted to a tube for calculations. Set the stiffness correction in Injury &amp; stress if measured.</p></div>' : ""}\n <div role="status" id="readStatus"></div>\n <details id="placement"><summary>Position on vessel</summary>\n <div class="fields">${[
+    `<article class="solutionBox">\n <div class="solutionBar">\n <label class="nameField">Solution name<input id="designName" maxlength="80" value="${escapeHtml(state.design.name)}"></label>\n <div class="actions"><button id="saveSolution" class="primary">${state.solutionId ? "Save changes" : "Save solution"}</button><button id="copySolution">Save a copy</button><button id="newSolution">New solution</button>\n <button id="libraryBtn">Saved solutions</button><button id="exportSolution">Export solution</button></div></div>\n <div id="libraryShelf"></div>\n <div class="solutionFoot"><span id="saveState"></span><span id="designMessage" role="status"></span></div>\n </article>\n <div class="cadGrid"><div class="column">\n <article><div class="heading"><h1>Device on the vessel</h1><span class="minor">${MODES[state.params.mode]}, ${state.params.site}</span></div>\n <div id="design3d">${sceneMarkup()}</div>\n <div id="fitReadout" class="fitReadout"></div>\n <details id="vesselSizes"><summary>Vessel dimensions (mm)</summary>\n <div class="group"><p class="minor">These inputs update the current scenario for all designs. Region presets reset lumen diameters. Check wall thickness against your specimen.</p>\n <div class="fields">${["dl", "dv", "tl", "tv"].map((e) => "<label>" + escapeHtml(INPUTS[e][0]) + '<input type="number" data-size="' + e + '" min="' + INPUTS[e][1] + '" max="' + INPUTS[e][2] + '" step="any" value="' + state.params[e] + '"></label>').join("")}</div>\n <button id="applySizes">Update vessel</button><span class="warn minor" id="sizeError" role="status"></span></div></details>\n <div class="assemblyActions"><div class="actions"><button id="attach" class="primary">Apply assembly</button><button id="sweep">Compare 4 materials</button><button id="seeFlow">View in Simulate</button></div>\n <p id="cadMsg" role="status"></p><div id="cadResult"></div></div></article>\n <article class="padded"><h2>How to read the fit</h2><p>Green shows the lymphatic and blue shows the vein. Tissue follows the support over the overlap, then tapers to your reference diameters. The cutaway reveals the inner device. Use Assembled for the intact surface or X-ray to see both devices together.</p>\n <p>Check the dimensions and roles before applying. The model represents each ring by one equivalent cylinder. Missing rings use the current rigid dimensions in Contact and force. Liners fill the gap and arms bend in series. The preview cannot establish contact pressure or tissue safety.</p>\n <div class="actions room"><button id="detach">Use manual device</button></div></article></div>\n <div class="column">\n <article class="partBox">\n <div class="heading"><h2>${state.design.parts.length} ${state.design.parts.length === 1 ? "part" : "parts"}</h2><button class="primary" id="filesBtn">Add CAD files</button><input hidden multiple id="partsInput" type="file" accept=".step,.stp,.igs,.iges,.stl,.obj"></div>\n <p class="partIntro">Choose one assembly or several parts for this solution. Named coil and clip bodies separate automatically. Incoming rings replace matching roles.</p>\n <div id="partList">${state.design.parts.map((e, t) => '<button class="partRow ' + (t === state.partIndex ? "picked" : "") + '" data-pick="' + t + '"><span>' + roleSwatch(e.role) + "<b>" + escapeHtml(e.name) + "</b><small>" + PART_ROLES[e.role] + ", " + (e.file ? escapeHtml(e.file) : "Manual dimensions") + "</small></span><span>" + escapeHtml(materialLabel(e)) + "</span></button>").join("")}</div>\n <div class="heading actions"><button id="morePart">Add part</button><button id="duplicate">Duplicate</button><button id="removePart" ${state.design.parts.length === 1 ? "disabled" : ""}>Remove selected</button></div></article>\n <article class="padded editor"><h2>Selected part</h2>\n <p>${e.open ? "This configuration is open. Load a closed clip for contact estimates." : Array.isArray(e.bodyNames) && e.bodyNames.length ? "Bodies: " + escapeHtml(e.bodyNames.join(", ")) : "STEP, IGES, STL or OBJ, up to 30 MB per file."}</p>\n <div class="fields">${d("name", "Part name", "text")}<label>Mechanical role<select id="role">${optionList(PART_ROLES, e.role)}</select></label></div>\n <div class="drop"><button id="browse">${e.key ? "Replace CAD file" : "Import CAD file"}</button><input hidden multiple type="file" id="partFile" accept=".step,.stp,.igs,.iges,.stl,.obj"><span>${escapeHtml(e.file) || "Up to 30 MB per file"}</span></div>\n ${e.role === "inner" ? '<div class="room"><button id="example">Try example coil</button><p>The six-turn example is converted to a tube for calculations. Set the stiffness correction in Injury &amp; stress if measured.</p></div>' : ""}\n <div role="status" id="readStatus"></div>\n <details id="placement"><summary>Position on vessel</summary>\n <div class="fields">${[
       ["shift", "Axial shift (mm)"],
       ["spin", "Rotation (°)"],
       ["dx", "Lateral X (mm)"],
@@ -84,7 +84,7 @@ export function renderCad() {
             e.scale,
           )}</select></label>${l ? '<label>Vessel axis<select id="partAxis">' + optionList(["X", "Y", "Z"], e.axis) + "</select></label>" : ""}</div><p>Bounds (X × Y × Z) in mm &nbsp; ${e.span.join(" × ")}.</p>`
         : ""
-    }\n <h3>Effective dimensions · mm</h3><p>${l ? "Confirm both diameters. The bore estimate uses the nearest vertex to the center axis and can miss flat faces or eccentric holes." : "Dimensions start from sorted box spans. Enter the actual working dimensions."} Overrides affect calculations. The original mesh stays unchanged.</p>\n <div class="fields">${l ? d("od", "Outer diameter") + d("id", "Inner diameter") : d("thick", "Thickness") + (e.role === "spring" ? d("width", "Arm width") : "")}${l || e.role === "spring" ? d("length", l ? "Contact length" : "Free length") : ""}</div>\n <h3>Material</h3><p>Grades are editable assumptions. Confirm the material for each part.</p><div class="fields"><label>Reference grade<select id="grade">${optionList(
+    }\n <h3>Effective dimensions (mm)</h3><p>${l ? "Confirm both diameters. The bore estimate uses the nearest vertex to the center axis and can miss flat faces or eccentric holes." : "Dimensions start from sorted box spans. Enter the actual working dimensions."} Overrides affect calculations. The original mesh stays unchanged.</p>\n <div class="fields">${l ? d("od", "Outer diameter") + d("id", "Inner diameter") : d("thick", "Thickness") + (e.role === "spring" ? d("width", "Arm width") : "")}${l || e.role === "spring" ? d("length", l ? "Contact length" : "Free length") : ""}</div>\n <h3>Material</h3><p>Grades are editable assumptions. Confirm the material for each part.</p><div class="fields"><label>Reference grade<select id="grade">${optionList(
       {
         ...Object.fromEntries(
           Object.entries(MATERIALS).map(([e, t]) => [e, t.label]),
@@ -194,14 +194,13 @@ export function renderCad() {
           return [t.label, applyDesign(state.params, n)];
         });
         compareScenarios(
-          "Material comparison · " + e.name,
+          "Material comparison: " + e.name,
           n,
           "Only the selected part changes. Each result uses the draft assembly. The HDPE reference excludes implants. Material yield and tissue injury are separate endpoints.",
         );
         return;
       }
       state.params = i;
-      state.show3d = true;
       state.draftPending = false;
       byId("on").checked = true;
       refresh();
@@ -295,7 +294,7 @@ export function renderCad() {
     byId("cadMsg").textContent = state.draftPending
       ? "Draft preview. Apply to update the simulation."
       : state.params.design && state.params.device
-        ? "Active assembly · " + state.params.design.name
+        ? "Active assembly: " + state.params.design.name
         : "Apply to fit this assembly to the vessel.";
     if (
       state.draftPending ||
@@ -310,7 +309,7 @@ export function renderCad() {
     byId("cadResult").innerHTML =
       "<h3>Applied result</h3><p>Peak contact " +
       fmt(state.result.maxContact, 5) +
-      " kPa · Net flow " +
+      " kPa. Net flow " +
       fmt(state.result.mean, 5) +
       " µL/min</p>" +
       table(
@@ -322,7 +321,7 @@ export function renderCad() {
         ]),
       ) +
       '<p class="warn">' +
-      escapeHtml([e.summary, ...e.notes].join(" · ")) +
+      escapeHtml([e.summary, ...e.notes].join(". ")) +
       "</p><p>Screening estimates only. Verify deformation and contact at the bench.</p>";
   })();
   (function () {
@@ -402,7 +401,7 @@ export function renderFit() {
     (a <= 0 || n === 0 ? "warn" : "") +
     '">' +
     (state.design.parts.some((e) => e.open)
-      ? "Open clip · inspect only."
+      ? "Open clip, for viewing only."
       : a <= 0
         ? "No radial clearance."
         : n === 0
@@ -436,7 +435,7 @@ export function renderSaveState() {
       : state.solutionId
         ? "Saved"
         : "New draft") +
-    " · Stored in this browser only. Export a backup to keep or share.";
+    ". Stored in this browser only. Export a backup to keep or share.";
 }
 
 export function renderLibrary() {
@@ -475,7 +474,7 @@ export function renderLibrary() {
             const a = [];
             for (const [i, s] of e.entries()) {
               designMessage(
-                "Importing " + (i + 1) + " of " + e.length + " · " + s.name,
+                "Importing " + (i + 1) + " of " + e.length + ": " + s.name,
               );
               try {
                 const e = /\.lymvia$/i.test(s.name)
@@ -499,7 +498,7 @@ export function renderLibrary() {
                 e.length +
                 " solutions. " +
                 (a.length
-                  ? a.join(" · ")
+                  ? a.join("; ")
                   : "Open one to review roles and material settings."),
               !!a.length,
             );
@@ -697,12 +696,12 @@ export function showLibrary() {
                 escapeHtml(e.d.name) +
                 "</strong><small>" +
                 e.d.parts.length +
-                " parts · " +
+                " parts, " +
                 escapeHtml(new Date(e.time).toLocaleString()) +
                 "</small><small>" +
                 escapeHtml(
                   e.d.parts
-                    .map((e) => e.name + " · " + materialLabel(e))
+                    .map((e) => e.name + ", " + materialLabel(e))
                     .join(" / "),
                 ) +
                 '</small></span></label><div class="actions"><button data-open-solution="' +
@@ -780,9 +779,9 @@ export function showLibrary() {
         }),
         "Same " +
           state.params.site.toLowerCase() +
-          " scenario · " +
+          " scenario, " +
           MODES[state.params.mode] +
-          " · " +
+          ", " +
           state.params.posture +
           ". Only the saved assemblies vary. When the gap is fixed, a wider band can increase area and normal force without changing mean pressure.",
         true,

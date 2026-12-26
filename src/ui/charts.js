@@ -1,7 +1,9 @@
 /** Small chart kit. Static charts are SVG with a pointer readout and a table of the same numbers. */
 import { byId, escapeHtml, plain } from "./dom.js";
 
-export const COLOR = { lymph: "#00806b", vein: "#3159c4", back: "#b95227", ink: "#142e3c", muted: "#506873", grid: "#e1e9eb", wash: "#d5ebe5" };
+export const COLOR = { lymph: "#007e61", vein: "#3b55bd", back: "#b3501e", ink: "#10292d", muted: "#4b6568", grid: "#dfe8e5", wash: "#cfe5dd" };
+
+export const FONT = '"Atkinson Hyperlegible Next", system-ui, sans-serif';
 
 /** Size a canvas to its box at device resolution and return a context in CSS pixels. */
 export function fitCanvas(canvas, height) {
