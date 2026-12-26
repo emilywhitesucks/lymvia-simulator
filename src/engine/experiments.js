@@ -1,6 +1,6 @@
 /** Virtual versions of published human experiments, plus parameter studies. */
 import { SITES } from "../data/scenarios.js";
-import { simulateChain } from "./lymphatic.js";
+import { lymphWidth, simulateChain } from "./lymphatic.js";
 
 /**
  * How four labs ran the cuff test. Each cuff starts above pumping pressure and is let down in steps.
@@ -26,7 +26,7 @@ export function cuffTest(p, lab = LABS.aarhus, { trace = false } = {}) {
   const { start, step, hold, rest } = lab;
   const open = simulateChain(setup, { settle: 600, average: 600, seconds: 1, frames: false });
   if (open.fail || open.invalid) return { pressure: null, stalled: false, open: null, points: [] };
-  const lumen = (Math.PI / 4) * p.length * p.dl ** 2; // µL in one segment
+  const lumen = (Math.PI / 4) * p.length * lymphWidth(p) ** 2; // µL in one segment
   // A camera needs the same amount of dye whatever the vessel, so a packet is what a healthy segment ejects.
   const healthy = (Math.PI / 4) * p.length * (SITES[p.site]?.dl ?? p.dl) ** 2;
   const needed = lab.rule === "packet" ? healthy * PACKET : lumen * UNDER_CUFF;

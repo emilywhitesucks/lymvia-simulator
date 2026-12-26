@@ -78,7 +78,7 @@
 <div class="fields" id="compFields"></div><p>Record crush injury and pullout independently. For a local pressure limit, match the local stress definition and contact geometry. The cyclic endpoint must come from testing at a matched load and motion.</p>
 </article>
 <article class="padded"><h2>Inflation curve</h2><p>Optional lymphatic calibration. Enter passive transmural pressure (mmHg) and lumen diameter (mm) measured at a fixed stretch. For best agreement, collect at λ = 1.17 and set the stiffness multiplier to 1.</p>
-<textarea id="inflation" aria-label="Pressure diameter curve" placeholder="pressure (mmHg), lumen diameter (mm)"></textarea><p>The pig lymphatic curve replaces the human reference shape within its measured range. The model flags extrapolation. Vein and overlap datasets leave the lymphatic law intact.</p>
+<textarea id="inflation" aria-label="Pressure diameter curve" placeholder="pressure (mmHg), lumen diameter (mm)"></textarea><p>The pig lymphatic curve replaces the human reference shape within its measured range and sets how wide the vessel is. Outside that range the human shape carries on from your first and last points. The model flags extrapolation. Vein and overlap datasets leave the lymphatic law intact.</p>
 </article></div>
 <article class="padded"><div class="actions"><button class="primary" id="apply">Apply bench data</button><button id="load">Load saved run</button><input type="file" hidden id="file" accept=".json"><button id="clear">Clear bench data</button></div>
 <p>Paste two numeric columns separated by commas or tabs, one point per line, in ascending x order. Use Export to save a JSON file before closing. Saved runs stay in this browser. Export JSON for a portable backup.</p><div id="benchMsg" role="status"></div>
@@ -89,5 +89,5 @@
 <footer>A research and teaching model. It is not for diagnosis or treatment. <button id="read">See how it compares with measurements</button></footer>
 </main>
 <dialog id="modal" aria-labelledby="dialogTitle"><div class="heading"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="dialogBody"></div></dialog>
-<script src="vendor/fflate.js"></script><script src="app.min.js?v=08f90728ca01"></script>
+<script src="vendor/fflate.js"></script><script src="app.min.js?v=eb8fcb3ce338"></script>
 </body></html>

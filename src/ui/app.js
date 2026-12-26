@@ -3,6 +3,7 @@ import { HEALTH, POSTURES, SITES, healthPreset, posturePreset } from "../data/sc
 import { screenDevice } from "../engine/contact.js";
 import { injuryScreen } from "../engine/edge.js";
 import { simulate } from "../engine/index.js";
+import { lymphWidth } from "../engine/lymphatic.js";
 import { renderCad } from "./cad.js";
 import { renderContact } from "./contact-page.js";
 import { renderDay } from "./day.js";
@@ -117,6 +118,9 @@ function warnings(r) {
     if (c.gap > c.wall) list.push("The cuff gap is wider than the tissue. Confirm real contact before reading the force.");
     if (c.strain >= 0.6) list.push("The wall is squeezed by more than 60%. The small-strain estimate is weak here.");
   }
+  // The curve sets the flow, but the drawing and fit checks still use the typed-in width.
+  if (p.inflation.length && p.mode !== "vein" && Math.abs(lymphWidth(p) / p.dl - 1) > 0.05)
+    list.push(`Your measured inflation curve makes this vessel ${lymphWidth(p).toFixed(2)} mm wide, but Lymph reference ID is ${p.dl} mm. Flow uses the curve. Set Lymph reference ID to match so the drawing and device fit agree.`);
   if (p.stretch > 1.3) list.push("Stretch exceeds the range tested on human vessels.");
   return list;
 }

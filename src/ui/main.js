@@ -1,6 +1,7 @@
 /** Start-up: connects the page's fixed controls and starts the animation. */
 import { DEFAULTS, HEALTH, MODES, POSTURES, SITES, healthPreset, posturePreset } from "../data/scenarios.js";
 import { CURVES, ENDPOINTS } from "../data/fields.js";
+import { lymphWidth } from "../engine/lymphatic.js";
 import { validateSettings } from "../engine/validate.js";
 import { applyPatch, refresh, renderNav, showPage } from "./app.js";
 import { benchMessage, fillBench } from "./bench.js";
@@ -167,6 +168,9 @@ byId("apply").onclick = () => {
             fmt(state.result.contact.testFailure) +
             " mN. "
           : "Axial failure load is still unmeasured. ") +
+        (state.params.inflation.length
+          ? "The inflation curve makes the vessel " + lymphWidth(state.params).toFixed(2) + " mm wide when full. "
+          : "") +
         "See Contact & force for comparisons. Export settings to keep this run.",
     );
   } catch (e) {

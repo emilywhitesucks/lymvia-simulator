@@ -12,7 +12,7 @@
  */
 import { PI, clamp } from "./math.js";
 import { deviceContact } from "./contact.js";
-import { makeWall, poiseuille, pulse, referenceWallPressure, veinDiameter } from "./classic.js";
+import { poiseuille, pulse, referenceWallPressure, veinDiameter } from "./classic.js";
 
 export const LYMPH_HEAD = 0.736; // mmHg per cm of lymph
 export const BLOOD_HEAD = 0.78; // mmHg per cm of blood
@@ -25,7 +25,7 @@ export const VALVE = {
 };
 
 const X_COUNT = 1400; // table resolution of the passive curve
-const X_MAX = 1.4;
+const X_MAX = 1.4; // widest vessel in the table, further if a measured curve goes beyond it
 
 /** Fraction of peak active wall pressure available at normalised diameter x. */
 export function activeShape(x) {
@@ -98,26 +98,56 @@ export function boundaryPressures(p) {
   };
 }
 
-/** Passive pressure and slope tabulated against x. Uses bench inflation data if present. */
-function passiveTable(p) {
+/** Normalised width at which the built-in curve carries a given pressure. */
+function referenceWidth(pressure) {
+  let lo = 0.01, hi = 3;
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    if (referenceWallPressure(mid) < pressure) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * A bench inflation curve as pressure against inside width, joined by straight lines. Beyond either end it
+ * carries on along the built-in curve, scaled in width to pass through the last measured point.
+ * Returns that function and the width at 18.4 mmHg, where the built-in curve reaches full width (x = 1).
+ */
+function measuredWall(rows) {
+  const [first, last] = [rows[0], rows.at(-1)];
+  const below = referenceWidth(first[0]) / first[1], above = referenceWidth(last[0]) / last[1];
+  const line = ([a, b], [c, d], x) => b + ((x - a) * (d - b)) / (c - a);
+  const flip = ([a, b]) => [b, a];
+  const full = referenceWallPressure(1);
+  const after = (k, x) => Math.max(1, rows.findIndex((row) => row[k] >= x));
+  const at = after(0, full);
+  return {
+    pressure(width) {
+      if (width <= first[1]) return referenceWallPressure(width * below);
+      if (width >= last[1]) return referenceWallPressure(width * above);
+      const i = after(1, width);
+      return line(flip(rows[i - 1]), flip(rows[i]), width);
+    },
+    full: full <= first[0] ? 1 / below : full >= last[0] ? 1 / above : line(rows[at - 1], rows[at], full),
+  };
+}
+
+/**
+ * Inside width (mm) of the well-filled vessel at a stretch of 1.17. A bench inflation curve sets it, so a
+ * measured vessel of any size works whatever reference ID is typed in.
+ */
+export function lymphWidth(p) {
+  return p.inflation.length ? measuredWall(p.inflation).full : p.dl;
+}
+
+/** Passive wall pressure tabulated against x. Uses bench inflation data if present. */
+function passiveTable(p, xMax) {
   const P = new Float64Array(X_COUNT + 2);
-  if (!p.inflation.length) {
-    for (let i = 1; i < P.length; i++) P[i] = p.stiff * referenceWallPressure((i * X_MAX) / X_COUNT);
-  } else {
-    // Invert the bench-calibrated diameter law onto the x grid.
-    const wall = makeWall(p);
-    const dref = p.dl * Math.sqrt(1.17 / p.stretch);
-    for (let i = 1; i < P.length; i++) {
-      const target = ((i * X_MAX) / X_COUNT) * dref;
-      let lo = -4000,
-        hi = 4000;
-      for (let k = 0; k < 60; k++) {
-        const mid = (lo + hi) / 2;
-        if (wall(mid)[0] < target) lo = mid;
-        else hi = mid;
-      }
-      P[i] = (lo + hi) / 2;
-    }
+  const wall = p.inflation.length ? measuredWall(p.inflation) : null;
+  for (let i = 1; i < P.length; i++) {
+    const x = (i * xMax) / X_COUNT;
+    P[i] = p.stiff * (wall ? wall.pressure(x * wall.full) : referenceWallPressure(x));
   }
   P[0] = P[1] - 1e4;
   return P;
@@ -152,11 +182,13 @@ export function simulateChain(p, options = {}) {
 
   const segment = (p.length * p.stretch) / 1.17;
   const veinLength = (15 * p.stretch) / 1.17;
-  const dref = p.dl * Math.sqrt(1.17 / p.stretch);
+  const width = lymphWidth(p);
+  const dref = width * Math.sqrt(1.17 / p.stretch);
+  const xMax = p.inflation.length ? Math.max(X_MAX, (1.2 * p.inflation.at(-1)[1]) / width) : X_MAX;
   const area = (PI * segment * dref * dref) / 4; // µL at x = 1
   const veinArea = (PI * veinLength) / 4;
-  const passive = passiveTable(p);
-  const gridStep = X_MAX / X_COUNT;
+  const passive = passiveTable(p, xMax);
+  const gridStep = xMax / X_COUNT;
 
   // --- state
   const u = new Float64Array(cells); // x for lymphangions, pressure for the vein
@@ -186,7 +218,7 @@ export function simulateChain(p, options = {}) {
   const trial = new Float64Array(cells);
 
   function lymphState(i, x) {
-    const c = clamp(x, 0.02, X_MAX - 1e-6);
+    const c = clamp(x, 0.02, xMax - 1e-6);
     const f = c / gridStep;
     const k = Math.floor(f);
     const dp = passive[k + 1] - passive[k];
@@ -369,7 +401,7 @@ export function simulateChain(p, options = {}) {
       }
       return worst;
     };
-    const solve = () => {
+    const newton = () => {
       let error = balance(u);
       for (let k = 0; k < 40 && error > 1e-9; k++) {
         for (let i = 0; i < cells; i++) {
@@ -391,7 +423,7 @@ export function simulateChain(p, options = {}) {
           next;
         do {
           for (let i = 0; i < cells; i++)
-            trial[i] = i < n ? clamp(u[i] + scale * step[i], 0.02, X_MAX - 1e-6) : u[i] + scale * step[i];
+            trial[i] = i < n ? clamp(u[i] + scale * step[i], 0.02, xMax - 1e-6) : u[i] + scale * step[i];
           next = balance(trial);
           scale *= 0.5;
         } while (next >= error && scale > 1e-7);
@@ -401,6 +433,30 @@ export function simulateChain(p, options = {}) {
           break;
         }
         error = next;
+      }
+      return error;
+    };
+    /**
+     * One pass over the compartments, solving each alone by bisection with its neighbours held. Volume and
+     * pressure both rise with u, so each balance has a single root and repeated passes always converge.
+     */
+    const sweep = () => {
+      for (let i = 0; i < cells; i++) {
+        let lo = i < n ? 0.02 : -2000, hi = i < n ? xMax - 1e-6 : 2000;
+        for (let k = 0; k < 50; k++) {
+          u[i] = (lo + hi) / 2;
+          balance(u);
+          if (res[i] < 0) lo = u[i];
+          else hi = u[i];
+        }
+      }
+    };
+    // Newton can stall where a measured curve has a corner. Sweeps then carry the state past it.
+    const solve = () => {
+      let error = newton();
+      for (let k = 0; k < 50 && !(error <= 1e-9); k++) {
+        sweep();
+        error = newton();
       }
       return error;
     };
