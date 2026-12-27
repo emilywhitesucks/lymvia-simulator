@@ -76,7 +76,8 @@ export function renderFlowResults() {
   byId("rangeNote").textContent =
     `Forward ${plain(r.forward, 1)}, backward ${plain(r.back, 1)} µL/min. ` +
     (p.mode === "vein" ? "Measured at the vein outlet." : p.mode === "lymph" ? "Measured at the last valve." : "Measured across the join.") +
-    (r.extrapolate > 0.5 && p.mode !== "vein" ? ` The wall is outside the range of the ${p.inflation.length ? "curve you entered" : "measured human curve"} for most of this run, so treat the size of the flow with caution.` : "");
+    (r.extrapolate > 0.5 && p.mode !== "vein" ? ` The wall is outside the range of the ${p.inflation.length ? "curve you entered" : "measured human curve"} for most of this run, so treat the size of the flow with caution.` : "") +
+    (r.veinExtrapolate > 0.5 ? " The vein is outside the range of the curve you entered for most of this run." : "");
 }
 
 const TRACES = {

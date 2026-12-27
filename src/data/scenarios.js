@@ -90,11 +90,15 @@ export const DEFAULTS = {
   feed: 5, runoff: 0.65, v50: 3, vwidth: 3,
   device: false, od: 0.42, support: 0.03, clip: 0.48, width: 0.85, coverage: 60,
   tl: 0.035, tv: 0.06, stack: "auto", loading: "gap", force: 3, modulus: 35, peakFactor: 1.8,
-  pull: 0, cycles: 1000, fixture: "lymph",
-  tensile: [], compression: [], inflation: [],
+  pull: 0, cycles: 1000, stitches: 6, fixture: "lymph",
+  tensile: [], compression: [], inflation: [], veinInflation: [],
   transverse: null, fluidLimit: null, tear: null, uts: null, area: null, crush: null,
-  pullout: null, fatigue: null, testNote: "",
+  pullout: null, fatigue: null, burst: null, ring: null, stitch: null, testNote: "",
 };
+
+/** Inputs added after version 2 first came out. Any saved file may lack them. */
+export const LATER_INPUTS = ["age", "valveBias", "stitches", "veinInflation", "burst", "ring", "stitch"];
+
 /** Inputs added in version 2. Files without them were made with the classic engine. */
 export const V2_INPUTS = [
   "engine", "health", "strength", "supplyColumn", "garment", "count", "twitch", "conduct",

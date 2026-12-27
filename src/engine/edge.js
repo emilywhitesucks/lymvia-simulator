@@ -18,7 +18,45 @@ export function adjacentShear(e) {
   );
 }
 
+/** Highest pressure and ring stress in each vessel. The original solver only reports the one it measures. */
+function wallLoads(e) {
+  return e.walls ?? { [e.p.mode === "vein" ? "vein" : "lymph"]: { pressure: e.peakTM, hoop: e.maxHoop } };
+}
+
+/**
+ * Loads for the burst, ring and stitch tests, each as [value, whether the specimen matches].
+ * An overlapped pair is burst at the join, so it is compared with the pressures on either side of the join.
+ */
+function benchLoads(e) {
+  const p = e.p, walls = wallLoads(e), own = walls[p.fixture];
+  const joined = p.mode === "side" || p.mode === "end";
+  const pressure = own ? own.pressure : p.fixture === "both" && joined && walls.vein ? Math.max(e.peakTM, walls.vein.pressure) : null;
+  let ring = own?.hoop ?? null;
+  // An oversized support stretches the vessel it sits in, on top of the pressure.
+  if (ring != null && p.ring != null && p.device && (p.mode === "vein") === (p.fixture === "vein")) {
+    const edge = edgeStress(e);
+    ring = edge?.ok ? ring + Math.max(0, ...edge.hoop) : null;
+  }
+  // The join carries whatever pulls the vessel lengthwise. A device takes that load off the stitches.
+  const tension = p.pull || e.contact.tensile != null ? Math.max(p.pull, e.contact.tensile ?? 0) : null;
+  return {
+    burst: [pressure, pressure != null],
+    ring: [ring, own != null],
+    stitch: [joined && !p.device && tension != null ? tension / p.stitches : null, joined],
+  };
+}
+
+/** Limits that the device screen does not check. */
+const OWN_CHECKS = ["Mechanical shear tear", "Fluid shear response", "Burst pressure", "Ring stress", "Stitch load"];
+/** Names of those limits this run reaches, for a matching specimen. */
+export function reachedLimits(e) {
+  return injuryScreen(e)
+    .filter(([name, , value, limit, match]) => OWN_CHECKS.includes(name) && match && limit != null && value != null && value >= limit)
+    .map(([name]) => name);
+}
+
 export function injuryScreen(e) {
+  const { burst, ring, stitch } = benchLoads(e);
   const t = e.p;
   const n = e.contact;
   const a = n.stack === t.fixture;
@@ -43,6 +81,9 @@ export function injuryScreen(e) {
       a && t.device,
     ],
     ["Wear", "cycles", t.cycles, t.fatigue, a],
+    ["Burst pressure", "mmHg", burst[0], t.burst, burst[1]],
+    ["Ring stress", "kPa", ring[0], t.ring == null ? null : 1e3 * t.ring, ring[1]],
+    ["Stitch load", "mN", stitch[0], t.stitch, stitch[1]],
   ];
 }
 

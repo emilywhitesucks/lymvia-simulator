@@ -1,6 +1,7 @@
 /** Start-up: connects the page's fixed controls and starts the animation. */
 import { DEFAULTS, HEALTH, MODES, POSTURES, SITES, healthPreset, posturePreset } from "../data/scenarios.js";
 import { CURVES, ENDPOINTS } from "../data/fields.js";
+import { veinWidth } from "../engine/classic.js";
 import { lymphWidth } from "../engine/lymphatic.js";
 import { validateSettings } from "../engine/validate.js";
 import { applyPatch, refresh, renderNav, showPage } from "./app.js";
@@ -121,7 +122,7 @@ byId("capture").onclick = function () {
   a.placeholder = "Unmeasured";
   n.append(a);
   byId(
-    ["tear", "uts", "area"].includes(e) ? "tensileFields" : "compFields",
+    ["tear", "uts", "area", "ring", "stitch"].includes(e) ? "tensileFields" : e === "burst" ? "burstFields" : "compFields",
   ).append(n);
 }
 
@@ -170,6 +171,9 @@ byId("apply").onclick = () => {
           : "Axial failure load is still unmeasured. ") +
         (state.params.inflation.length
           ? "The inflation curve makes the vessel " + lymphWidth(state.params).toFixed(2) + " mm wide when full. "
+          : "") +
+        (state.params.veinInflation.length
+          ? "The vein curve makes the vein " + veinWidth(state.params).toFixed(2) + " mm wide when full. "
           : "") +
         "See Contact & force for comparisons. Export settings to keep this run.",
     );

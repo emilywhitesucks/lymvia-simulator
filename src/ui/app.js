@@ -1,7 +1,8 @@
 /** Navigation, page switching and the recompute cycle shared by every page. */
 import { HEALTH, POSTURES, SITES, healthPreset, posturePreset } from "../data/scenarios.js";
 import { screenDevice } from "../engine/contact.js";
-import { injuryScreen } from "../engine/edge.js";
+import { veinWidth } from "../engine/classic.js";
+import { reachedLimits } from "../engine/edge.js";
 import { simulate } from "../engine/index.js";
 import { lymphWidth } from "../engine/lymphatic.js";
 import { renderCad } from "./cad.js";
@@ -106,8 +107,7 @@ export function requestRefresh() {
 
 function warnings(r) {
   const p = r.p, c = r.contact, list = [];
-  for (const [name, , value, limit, comparable] of injuryScreen(r).slice(1, 3))
-    if (comparable && limit != null && value != null && value >= limit) list.push(name + " endpoint reached.");
+  for (const name of reachedLimits(r)) list.push(name + " endpoint reached.");
   if (p.device) {
     if (p.design) {
       const screen = screenDevice(r);
@@ -121,6 +121,8 @@ function warnings(r) {
   // The curve sets the flow, but the drawing and fit checks still use the typed-in width.
   if (p.inflation.length && p.mode !== "vein" && Math.abs(lymphWidth(p) / p.dl - 1) > 0.05)
     list.push(`Your measured inflation curve makes this vessel ${lymphWidth(p).toFixed(2)} mm wide, but Lymph reference ID is ${p.dl} mm. Flow uses the curve. Set Lymph reference ID to match so the drawing and device fit agree.`);
+  if (p.veinInflation.length && p.mode !== "lymph" && Math.abs(veinWidth(p) / p.dv - 1) > 0.05)
+    list.push(`Your measured vein curve makes the vein ${veinWidth(p).toFixed(2)} mm wide, but Venous max ID is ${p.dv} mm. Flow uses the curve. Set Venous max ID to match so the drawing and device fit agree.`);
   if (p.stretch > 1.3) list.push("Stretch exceeds the range tested on human vessels.");
   return list;
 }

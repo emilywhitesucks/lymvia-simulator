@@ -59,8 +59,36 @@ export function makeWall(e) {
   };
 }
 
+const veinShape = (e, pressure) => 0.5 + Math.atan((pressure - e.v50) / e.vwidth) / PI;
+
+/** Inside width (mm) of the fully open vein. A bench curve sets it in place of the typed-in width. */
+export function veinWidth(e) {
+  const last = e.veinInflation?.at(-1);
+  return last ? last[1] / veinShape(e, last[0]) : e.dv;
+}
+
+/**
+ * Vein width (mm) and its slope at a pressure across the wall. Straight lines join bench points. Beyond
+ * either end the built-in curve carries on, scaled in width to pass through the last measured point.
+ */
 export function veinDiameter(e, t) {
   const n = (t - e.v50) / e.vwidth;
+  const rows = e.veinInflation;
+  if (rows?.length) {
+    const end = t <= rows[0][0] ? rows[0] : t >= rows.at(-1)[0] ? rows.at(-1) : null;
+    if (end) {
+      const full = end[1] / veinShape(e, end[0]);
+      return [full * veinShape(e, t), full / (PI * e.vwidth * (1 + n * n))];
+    }
+    let lo = 0, hi = rows.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid][0] > t) hi = mid;
+      else lo = mid;
+    }
+    const slope = (rows[hi][1] - rows[lo][1]) / (rows[hi][0] - rows[lo][0]);
+    return [rows[lo][1] + slope * (t - rows[lo][0]), slope];
+  }
   return [
     e.dv * (0.5 + Math.atan(n) / PI),
     e.dv / (PI * e.vwidth * (1 + n * n)),

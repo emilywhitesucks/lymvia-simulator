@@ -41,6 +41,7 @@ export const INPUTS = {
   peakFactor: ["Peak / mean", 1, 10, 0.1, "×"],
   pull: ["Applied axial pull", 0, 250, 0.1, "mN"],
   cycles: ["Applied cycles", 0, 1e6, 1, "cycles"],
+  stitches: ["Stitches in the join", 1, 20, 1, "stitches"],
   strength: ["Muscle strength", 0, 100, 1, "mmHg"],
   count: ["Vessel segments", 2, 12, 1, "segments"],
   twitch: ["Contraction length", 2, 12, 0.5, "s"],
@@ -99,6 +100,7 @@ export const HELP = {
   runoff: "Resistance of the vein leading away.",
   v50: "Pressure at which the vein is half open.",
   vwidth: "How gradually the vein opens with pressure.",
+  stitches: "Shares the lengthwise pull when no device holds the join. 6 is our own starting value.",
 };
 
 export const EDGE_INPUTS = {
@@ -151,9 +153,14 @@ export const ENDPOINTS = {
   tear: "Rupture force (mN)",
   uts: "Ultimate stress (MPa)",
   area: "Original area (mm²)",
+  ring: "Ring strength (MPa)",
+  stitch: "Stitch tear-out force (mN)",
+  burst: "Burst pressure (mmHg)",
   crush: "Injury pressure (kPa)",
   pullout: "Pullout force (mN)",
   fatigue: "Cycles to endpoint",
 };
 
-export const CURVES = ["tensile", "compression", "inflation"];
+/** Bench curves and the names used for them in messages and exports. */
+export const CURVE_NAMES = { tensile: "tensile", compression: "compression", inflation: "inflation", veinInflation: "vein inflation" };
+export const CURVES = Object.keys(CURVE_NAMES);

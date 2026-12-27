@@ -7,7 +7,7 @@ import { requestRefresh, renderNav } from "./app.js";
 import { byId, optionList } from "./dom.js";
 import { state } from "./state.js";
 
-const DEVICE_KEYS = ["od", "support", "clip", "width", "coverage", "force", "modulus", "peakFactor", "pull", "cycles", "projected", "transfer"];
+const DEVICE_KEYS = ["od", "support", "clip", "width", "coverage", "force", "modulus", "peakFactor", "pull", "cycles", "stitches", "projected", "transfer"];
 
 /** Inputs that differ from the chosen region, posture and vessel health. */
 export function changedInputs(p) {
@@ -69,7 +69,7 @@ function contactInputs(p) {
     group("Posture and load transfer", ["height", "tissue", "local", "motion", "projected", "transfer"], {
       open: true, note: "External force = pressure × projected area. Only the share you set reaches the cuff.",
     }) +
-    group("Tension and cycling", ["stretch", "pull", "cycles"], { note: "Axial pull is a separate applied load." })
+    group("Tension and cycling", ["stretch", "pull", p.mode !== "lymph" && p.mode !== "vein" && !p.device && "stitches", "cycles"], { note: "Axial pull is a separate applied load." })
   );
 }
 
@@ -105,7 +105,7 @@ export function renderInputs() {
     }
     const set = (value) => {
       const [, min, max] = INPUTS[key];
-      p[key] = clamp(key === "count" ? Math.round(value) : value, min, max);
+      p[key] = clamp(["count", "stitches"].includes(key) ? Math.round(value) : value, min, max);
       number.value = slider.value = p[key];
       requestRefresh();
     };

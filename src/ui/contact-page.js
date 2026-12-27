@@ -1,6 +1,7 @@
 /** Contact & force page results. */
 import { canvasContext, drawSection } from "./draw.js";
 import { byId, fmt, metric, table } from "./dom.js";
+import { injuryScreen } from "../engine/edge.js";
 import { showPage } from "./app.js";
 import { state } from "./state.js";
 
@@ -71,6 +72,16 @@ const i =
     ? e.forceAtLimit -
       (state.result.maxOutside * state.params.transfer) / 100
     : null;
+// Rows whose loads come from the shared injury screen: [test, load, limit, does the specimen match].
+const p = state.params, screen = Object.fromEntries(injuryScreen(state.result).map(([name, ...rest]) => [name, rest]));
+const joined = p.mode === "side" || p.mode === "end";
+const row = (label, name, what) => {
+  const [unit, load, limit, match] = screen[name];
+  return [label, load == null ? "Unavailable" : fmt(load) + " " + unit + " " + what, a(limit, unit), n(load, limit, 0, match)];
+};
+const stitchRow = row("Stitch tear-out", "Stitch load", "on each of " + p.stitches);
+if (!joined) stitchRow[1] = stitchRow[3] = "No join";
+else if (p.device) stitchRow[1] = stitchRow[3] = "Device holds the join";
 byId("limits").innerHTML =
   '<div class="heading"><h2>Failure-load comparisons</h2></div>' +
   table(
@@ -110,6 +121,9 @@ byId("limits").innerHTML =
           : "Unmeasured",
         n(state.params.cycles, state.params.fatigue, 0, t),
       ],
+      row("Burst", "Burst pressure", "across the wall"),
+      row("Ring strength", "Ring stress", p.device && p.ring != null ? "with the support" : "from pressure"),
+      stitchRow,
     ],
   ) +
   '<div class="note">' +
@@ -119,6 +133,9 @@ byId("limits").innerHTML =
         fmt(i) +
         " mN. "
       : "The assumed transferred load alone meets the entered compression endpoint. "
+    : "") +
+  (p.pullout && p.stitch
+    ? "In pull tests the device held as much as " + fmt(p.pullout / p.stitch, 1) + " stitches. "
     : "") +
   'Rupture, pullout and endothelial injury are distinct endpoints. A ratio below 100% cannot establish safety. Cycle comparisons require the same load, amplitude and sliding conditions.</div><div class="padded"><button id="goBench">Enter test results</button></div>';
 byId("goBench").onclick = () => showPage("bench");

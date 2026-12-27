@@ -290,8 +290,13 @@ export function simulateChain(p, options = {}) {
     reflux: 0,
     shearSum: 0,
     topP: -Infinity,
+    lymphHoop: -Infinity,
+    veinTM: -Infinity,
+    veinHoop: -Infinity,
+    veinOutside: 0,
   };
   const domain = p.inflation.length ? [p.inflation[0][0], p.inflation.at(-1)[0]] : [0, 18.388975];
+  const veinRange = hasVein && p.veinInflation?.length ? [p.veinInflation[0][0], p.veinInflation.at(-1)[0]] : null;
   let failed = false;
 
   for (let s = 0; s < total; s++) {
@@ -518,11 +523,19 @@ export function simulateChain(p, options = {}) {
       if (passiveP < domain[0] || passiveP > domain[1]) beyond = true;
       chainRange[i][0] = Math.min(chainRange[i][0], diam[i]);
       chainRange[i][1] = Math.max(chainRange[i][1], diam[i]);
-      stats.topP = Math.max(stats.topP, press[i] - ext[i]);
+      const across = press[i] - ext[i];
+      stats.topP = Math.max(stats.topP, across);
+      stats.lymphHoop = Math.max(stats.lymphHoop, (0.133322 * across * diam[i]) / p.tl / 2);
       stats.shearSum += (shear[i] / n) * dt;
       if (i > 0 && q[i] < 0) stats.reflux -= (q[i] * dt) / Math.max(1, n - 1);
     }
     if (beyond) stats.outside++;
+    if (hasVein) {
+      const across = press[v] - ext[v];
+      stats.veinTM = Math.max(stats.veinTM, across);
+      stats.veinHoop = Math.max(stats.veinHoop, (0.133322 * across * diam[v]) / p.tv / 2);
+      if (veinRange && (across < veinRange[0] || across > veinRange[1])) stats.veinOutside++;
+    }
 
     if (keep && s >= showFrom) {
       const mid = hasLymph ? q[Math.floor(n / 2)] : 0;
@@ -597,6 +610,12 @@ export function simulateChain(p, options = {}) {
     mass: stats.mass,
     peakResidual: stats.peakResidual,
     extrapolate: hasLymph ? (stats.outside * dt) / average : 0,
+    veinExtrapolate: (stats.veinOutside * dt) / average,
+    // Highest pressure across each wall (mmHg) and the ring stress it causes (kPa), anywhere in the vessel.
+    walls: {
+      lymph: hasLymph ? { pressure: stats.topP, hoop: stats.lymphHoop } : null,
+      vein: hasVein ? { pressure: stats.veinTM, hoop: stats.veinHoop } : null,
+    },
     // physiology summaries, absent from the classic engine
     pump: hasLymph
       ? {

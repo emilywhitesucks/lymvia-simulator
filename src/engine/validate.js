@@ -1,8 +1,10 @@
-import { DEFAULTS, HEALTH, MODES, POSTURES, V1_FALLBACK, V2_INPUTS } from "../data/scenarios.js";
-import { CURVES, EDGE_INPUTS, ENDPOINTS, INPUTS } from "../data/fields.js";
+import { DEFAULTS, HEALTH, LATER_INPUTS, MODES, POSTURES, V1_FALLBACK, V2_INPUTS } from "../data/scenarios.js";
+import { CURVES, CURVE_NAMES, EDGE_INPUTS, ENDPOINTS, INPUTS } from "../data/fields.js";
 import { validateDesign } from "./design.js";
 
-export function validateCurve(e, t) {
+export function validateCurve(key, t) {
+  const e = CURVE_NAMES[key];
+  const pressures = key === "inflation" || key === "veinInflation";
   if (!Array.isArray(t) || t.length === 1 || t.length > 5e3) {
     throw Error(e + " needs 2–5,000 numeric rows or a blank field.");
   }
@@ -16,17 +18,17 @@ export function validateCurve(e, t) {
     }
     if (
       s < 0 ||
-      (e !== "inflation" && i < 0) ||
-      (e === "compression" && i > 100)
+      (!pressures && i < 0) ||
+      (key === "compression" && i > 100)
     ) {
       throw Error("Check units and signs in " + e + " row " + (a + 1) + ".");
     }
     if (
-      e === "inflation" &&
+      pressures &&
       (s <= 0 || s > 20 || Math.abs(i) > 500 || (a && t[a - 1][1] >= s))
     ) {
       throw Error(
-        "Inflation requires increasing positive lumen diameters up to 20 mm, and pressures within ±500 mmHg.",
+        "An inflation curve needs increasing positive lumen diameters up to 20 mm, and pressures within ±500 mmHg.",
       );
     }
   });
@@ -40,8 +42,7 @@ export function validateSettings(e) {
   if (!Object.hasOwn(e, "engine")) {
     e = { ...Object.fromEntries(V2_INPUTS.map((k) => [k, DEFAULTS[k]])), ...V1_FALLBACK, ...e };
   }
-  // Files from the first version 2 build lack these two.
-  e = { age: DEFAULTS.age, valveBias: DEFAULTS.valveBias, ...e };
+  e = { ...Object.fromEntries(LATER_INPUTS.map((k) => [k, structuredClone(DEFAULTS[k])])), ...e };
   const t = structuredClone(DEFAULTS);
   for (const n of Object.keys(DEFAULTS)) {
     if (!Object.hasOwn(e, n) && ["fluidLimit", "transverse"].includes(n)) {
@@ -63,7 +64,7 @@ export function validateSettings(e) {
           a <= 0 ||
           (n === "fatigue" && !Number.isInteger(a)))
       ) {
-        throw Error(ENDPOINTS[n] + " must be positive. Use whole cycles.");
+        throw Error(ENDPOINTS[n] + (n === "fatigue" ? " must be a whole number above zero." : " must be above zero."));
       }
     } else if (CURVES.includes(n)) {
       validateCurve(n, a);
@@ -87,7 +88,7 @@ export function validateSettings(e) {
     }
   }
   if (t.fixture !== "lymph" && t.inflation.length) {
-    throw Error("Enter an inflation curve only for a lymphatic specimen.");
+    throw Error("The lymph inflation curve needs Specimen type set to Lymphatic. Put vein points in the vein inflation box.");
   }
   if (e.design) {
     validateDesign(e.design);

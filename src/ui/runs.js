@@ -1,6 +1,6 @@
 import { MATERIALS, PART_ROLES, materialLabel } from "../data/materials.js";
 import { HEALTH, MODES } from "../data/scenarios.js";
-import { CURVES, EDGE_INPUTS, ENDPOINTS, INPUTS, STENT_REFERENCES } from "../data/fields.js";
+import { CURVES, CURVE_NAMES, EDGE_INPUTS, ENDPOINTS, INPUTS, STENT_REFERENCES } from "../data/fields.js";
 import { screenDevice } from "../engine/contact.js";
 import { simulate } from "../engine/index.js";
 import {
@@ -9,6 +9,7 @@ import {
   edgeTable,
   edgeValue,
   injuryScreen,
+  reachedLimits,
 } from "../engine/edge.js";
 import { validateSettings } from "../engine/validate.js";
 import {
@@ -88,7 +89,7 @@ export function makeRecord(e, a, i = new Date().toISOString()) {
     d[t] = s[e];
   }
   for (const e of CURVES) {
-    d[e + " curve (points)"] = s[e].length;
+    d[CURVE_NAMES[e] + " curve (points)"] = s[e].length;
   }
   const u = (s.design?.parts || []).map((e, a) => ({
     Part: e.name,
@@ -130,6 +131,9 @@ export function makeRecord(e, a, i = new Date().toISOString()) {
     "Emptied per contraction (%)": a.pump ? 100 * a.pump.ejection : null,
     "Time against pressure (%)": a.adverseFraction == null ? null : 100 * a.adverseFraction,
     "Peak pressure across wall (mmHg)": a.pump?.topPressure ?? null,
+    "Peak pressure across vein wall (mmHg)": a.walls?.vein?.pressure ?? null,
+    "Peak ring stress, lymph vessel (kPa)": a.walls?.lymph?.hoop ?? null,
+    "Peak ring stress, vein (kPa)": a.walls?.vein?.hoop ?? null,
   });
   if (p && !p.ok) {
     l.notes.push("Edge calculation unconverged");
@@ -137,11 +141,7 @@ export function makeRecord(e, a, i = new Date().toISOString()) {
   if (p?.thick || p?.oversize > 10) {
     l.notes.push("Check wall assumptions");
   }
-  for (const [e, , n, i, s] of injuryScreen(a).slice(1, 3)) {
-    if (s && i != null && n != null && n >= i) {
-      l.checks.push(e + " endpoint reached");
-    }
-  }
+  l.checks.push(...reachedLimits(a).map((e) => e + " endpoint reached"));
   if (l.checks.length) {
     l.summary = l.checks.join(" · ");
   }
@@ -318,7 +318,7 @@ export function renderRuns() {
     e.some((e) => JSON.stringify(e.config[n]) !== JSON.stringify(t.config[n])),
   );
   byId("resultsView").innerHTML =
-    `<article class="padded"><div class="rowflex"><h2>Outcome comparison</h2><select aria-label="Chart outcome" id="outcome">${optionList(Object.fromEntries(n.map((e) => [e, e])), state.outcome)}</select></div>\n <div id="bars"></div><p>Δ is the change from the first selected run. Bar length represents magnitude. Compare flows at the same outlet and check warnings above.</p></article>\n <article><div class="heading"><h2>Inputs</h2><label class="toggle"><input type="checkbox" id="changed" ${state.differencesOnly ? "checked" : ""}>Differences only</label></div>\n ${r.length ? '<p class="note">Different measured curves: ' + r.join(", ") + ". See settings in the ZIP for each point.</p>" : ""}\n ${
+    `<article class="padded"><div class="rowflex"><h2>Outcome comparison</h2><select aria-label="Chart outcome" id="outcome">${optionList(Object.fromEntries(n.map((e) => [e, e])), state.outcome)}</select></div>\n <div id="bars"></div><p>Δ is the change from the first selected run. Bar length represents magnitude. Compare flows at the same outlet and check warnings above.</p></article>\n <article><div class="heading"><h2>Inputs</h2><label class="toggle"><input type="checkbox" id="changed" ${state.differencesOnly ? "checked" : ""}>Differences only</label></div>\n ${r.length ? '<p class="note">Different measured curves: ' + r.map((e) => CURVE_NAMES[e]).join(", ") + ". See settings in the ZIP for each point.</p>" : ""}\n ${
       o.length
         ? table(
             s,
